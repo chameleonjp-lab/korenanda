@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>コレナンダ</title>
-<meta name="claude:search" content="コレナンダは、ばらばらに回るマス目が10回でそろい、絵が少しずつ見えてくるクイズ。1回5問で、何の絵かを4つの似た答えから選ぶ。早く答えるほど点が高い。自分の画像と答えを入れて問題を作り、動画としてダウンロードすることもできる。お題は50問。藍色の画面に大きな絵が一枚。画像当てクイズ、モザイククイズ、アハ体験、image reveal quiz、tile rotation puzzle。">
+<meta name="claude:search" content="コレナンダは、ばらばらに回るマス目が10回でそろい、絵が少しずつ見えてくるクイズ。1回5問で、何の絵かを4つの似た答えから選ぶ。早く答えるほど点が高い。自分の画像と答えを入れて問題を作り、動画としてダウンロードすることもできる。お題は50問。黒い画面に赤と黄のボタン、大きな絵が一枚。画像当てクイズ、モザイククイズ、アハ体験、image reveal quiz、tile rotation puzzle。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="css/style.css">
@@ -12,12 +12,12 @@
 <main>
 
 <section id="home">
-  <h1>コレナンダ</h1>
+  <h1 role="img" aria-label="コレナンダ"><span>コ</span><span>レ</span><span>ナ</span><span>ン</span><span>ダ</span></h1>
   <p>回るマスが少しずつそろいます。何の絵か、分かりますか？</p>
   <div id="home-slot"></div>
   <div class="doors">
     <button class="red" id="go-game"><b>クイズで遊ぶ</b><span>全5問。4つの答えから選ぶ</span></button>
-    <button class="white" id="go-make"><b>自分でつくる</b><span>好きな画像で作って、動画で保存</span></button>
+    <button class="yellow" id="go-make"><b>自分でつくる</b><span>好きな画像で作って、動画で保存</span></button>
   </div>
   <p id="best"></p>
   <button class="link" id="go-images">お題50問と画像の準備</button>
@@ -29,7 +29,7 @@
     <div id="qbar"><span id="qno"></span><span id="now"></span></div>
     <div id="game-slot"></div>
     <div id="ans" role="group" aria-label="答えを選ぶ"></div>
-    <div id="after"><p id="say" role="status"></p><button id="next" class="white big" hidden>次の問題</button></div>
+    <div id="after"><p id="say" role="status"></p><button id="next" class="yellow big" hidden>次の問題</button></div>
   </div>
   <div id="empty" class="panel" hidden>
     <h2>画像を入れると遊べます</h2>

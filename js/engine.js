@@ -7,7 +7,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 /* ---- 画像を選ぶ前に出す「？」の札。問題の絵ではない ---- */
 const blank=document.createElement('canvas');
 {const c=blank.getContext('2d');blank.width=1200;blank.height=900;
-  c.fillStyle='#3f74e0';c.fillRect(0,0,1200,900);c.fillStyle='#5b8df0';c.beginPath();c.arc(600,450,400,0,7);c.fill();
+  c.fillStyle='#ffd60a';c.fillRect(0,0,1200,900);c.fillStyle='#d8101c';c.beginPath();c.arc(600,450,400,0,7);c.fill();
   c.strokeStyle='#fff';c.lineWidth=96;c.lineCap='round';c.lineJoin='round';c.beginPath();c.arc(600,330,135,Math.PI*1.05,Math.PI*2.25);c.quadraticCurveTo(600,490,600,570);c.stroke();
   c.fillStyle='#fff';c.beginPath();c.arc(600,725,60,0,7);c.fill()}
 
@@ -92,7 +92,7 @@ function nextFrame(dir,k,f){
 function size(){
   const wrap=$('wrap'),st=getComputedStyle(wrap),room=wrap.clientWidth-parseFloat(st.paddingLeft)*2;
   if(room<=0||!plan)return;
-  const share=innerWidth<880?{home:.4,game:.42,make:.5}:{home:.5,game:.56,make:.6},maxH=Math.max(220,innerHeight*share[scr]);
+  const share=innerWidth<880?{home:.4,game:.42,make:.5}:{home:.5,game:.56,make:.6},maxH=Math.max(220,Math.min(innerHeight*share[scr],scr==='game'&&innerWidth>=880?innerHeight-450:1e4)); /* パソコンのクイズでは「次の問題」まで1画面に入れる */
   const cw=Math.max(4,Math.min(room/C,maxH/R)),dpr=Math.min(run?sharp:2,devicePixelRatio||1);
   cell=Math.max(4,Math.round(cw*dpr));board.width=cell*C;board.height=cell*R;
   board.style.width=cw*C+'px';board.style.height='auto';

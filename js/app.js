@@ -92,7 +92,7 @@ function finish(){
   stop();const sum=G.res.reduce((s,r)=>s+r.p,0);if(sum>(+store('-best')||0))store('-best',sum);
   $('play').hidden=true;$('result').hidden=false;
   $('total').replaceChildren(String(sum),node('small',`点 / ${ROUND*100}点`));
-  $('score').replaceChildren(...G.res.map(r=>{const li=node('li');li.append(thumb(r.img,240,180),node('b',`${r.ok?'○':'×'} ${r.q.a}`),node('span',r.ok?`${r.p}点`:`答え: ${r.t}`));return li}));
+  $('score').replaceChildren(...G.res.map(r=>{const li=node('li');li.append(thumb(r.img,240,240),node('b',`${r.ok?'○':'×'} ${r.q.a}`),node('span',r.ok?`${r.p}点`:`答え: ${r.t}`));return li}));
 }
 $('empty-go').onclick=()=>go('images');
 $('again').onclick=()=>{visit++;newGame()};
@@ -165,16 +165,16 @@ const FONT='"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif
 function fit(g,text,size,width){for(;size>20;size-=2){g.font=`900 ${size}px ${FONT}`;if(g.measureText(text).width<=width)break}}
 function card(g,pc,T,reveal,list){
   const W=1080,H=1920,many=list.length>1;
-  g.setTransform(1,0,0,1,0,0);g.fillStyle='#1f3f8f';g.fillRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle='#fff';fit(g,M.q,84,W-120);g.fillText(M.q,W/2,220);
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#0f0e0c';g.fillRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';
+  g.fillStyle='#ffd60a';fit(g,M.q,84,W-120);g.fillText(M.q,W/2,220);
   const top=330,room=many?960:1200,y=top+(room-pc.height)/2;
-  g.fillStyle='#17317399';g.beginPath();g.roundRect((W-pc.width)/2-20,y-20,pc.width+40,pc.height+40,28);g.fill();g.drawImage(pc,(W-pc.width)/2,y);
+  g.fillStyle='#23211c';g.beginPath();g.roundRect((W-pc.width)/2-20,y-20,pc.width+40,pc.height+40,28);g.fill();g.drawImage(pc,(W-pc.width)/2,y);
   const by=top+room+50,n=M.steps,gap=8,w=(960-gap*(n-1))/n;
-  for(let i=0;i<n;i++){g.fillStyle='#ffffff38';g.beginPath();g.roundRect(60+i*(w+gap),by,w,18,9);g.fill();const p=clamp(T-i,0,1);if(p>0){g.fillStyle=T>=n?'#e8432e':'#fff';g.beginPath();g.roundRect(60+i*(w+gap),by,Math.max(6,w*p),18,Math.min(9,w*p/2));g.fill()}}
+  for(let i=0;i<n;i++){g.fillStyle='#4a463b';g.beginPath();g.roundRect(60+i*(w+gap),by,w,18,9);g.fill();const p=clamp(T-i,0,1);if(p>0){g.fillStyle=T>=n?'#d8101c':'#ffd60a';g.beginPath();g.roundRect(60+i*(w+gap),by,Math.max(6,w*p),18,Math.min(9,w*p/2));g.fill()}}
   if(many)list.forEach((t,i)=>{const bw=470,bh=150,x=60+(i%2)*490,yy=by+60+(i>>1)*170,ok=t===M.a.trim();
-    g.globalAlpha=ok?1:1-.65*reveal;g.fillStyle='#fff';g.beginPath();g.roundRect(x,yy,bw,bh,28);g.fill();if(ok&&reveal){g.globalAlpha=reveal;g.fillStyle='#e8432e';g.beginPath();g.roundRect(x,yy,bw,bh,28);g.fill();g.globalAlpha=1}
-    g.fillStyle=ok&&reveal>.5?'#fff':'#14224a';g.textAlign='left';g.font=`900 44px ${FONT}`;g.fillText('ABCD'[i],x+30,yy+bh/2);g.textAlign='center';fit(g,t,54,bw-130);g.fillText(t,x+bw/2+30,yy+bh/2);g.globalAlpha=1});
-  else if(M.a.trim()){g.globalAlpha=reveal;const t=`正解は ${M.a.trim()}`;g.fillStyle='#fff';fit(g,t,76,W-120);g.fillText(t,W/2,by+150);g.globalAlpha=1}
+    g.fillStyle='#ffd60a';g.beginPath();g.roundRect(x,yy,bw,bh,28);g.fill();if(reveal){g.globalAlpha=reveal;g.fillStyle=ok?'#d8101c':'#35322a';g.beginPath();g.roundRect(x,yy,bw,bh,28);g.fill();g.globalAlpha=1}
+    g.fillStyle=reveal>.5?'#fff':'#14120d';g.textAlign='left';g.font=`900 44px ${FONT}`;g.fillText('ABCD'[i],x+30,yy+bh/2);g.textAlign='center';fit(g,t,54,bw-130);g.fillText(t,x+bw/2+30,yy+bh/2);g.globalAlpha=1});
+  else if(M.a.trim()){g.globalAlpha=reveal;const t=`正解は ${M.a.trim()}`;g.fillStyle='#ffd60a';fit(g,t,76,W-120);g.fillText(t,W/2,by+150);g.globalAlpha=1}
 }
 $('movie').onclick=async()=>{
   if(busy)return;
