@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>コレナンダ</title>
-<meta name="claude:search" content="コレナンダは、ばらばらに回るマス目が10回でそろい、絵が少しずつ見えてくるクイズ。1回5問で、何の絵かを4つの似た答えから選ぶ。早く答えるほど点が高い。自分の画像と答えを入れて問題を作り、動画としてダウンロードすることもできる。お題は50問。黒い画面に赤と黄のボタン、大きな絵が一枚。画像当てクイズ、モザイククイズ、アハ体験、image reveal quiz、tile rotation puzzle。">
+<meta name="claude:search" content="コレナンダは、ばらばらに回るマス目が30回でそろい、絵が少しずつ見えてくるクイズ。1回5問で、何の絵かを4つの似た答えから選ぶ。早く答えるほど点が高い。自分の画像と答えを入れて問題を作り、動画としてダウンロードすることもできる。お題は50問。黒い画面に赤と黄のボタン、大きな絵が一枚。画像当てクイズ、モザイククイズ、アハ体験、image reveal quiz、tile rotation puzzle。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main>
+<button id="mute" class="back" aria-label="音" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z"/><path class="yes" d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.5a8 8 0 0 1 0 11"/><path class="no" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 
 <section id="home">
   <h1 role="img" aria-label="コレナンダ"><span>コ</span><span>レ</span><span>ナ</span><span>ン</span><span>ダ</span></h1>
@@ -20,7 +21,6 @@
     <button class="yellow" id="go-make"><b>自分でつくる</b><span>好きな画像で作って、動画で保存</span></button>
   </div>
   <p id="best"></p>
-  <button class="link" id="go-images">お題50問と画像の準備</button>
 </section>
 
 <section id="game" hidden>
@@ -135,6 +135,7 @@
 <script src="js/vendor/mp4-muxer.js"></script>
 <script src="data/quiz.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/sound.js"></script>
 <script src="js/video.js"></script>
 <script src="js/app.js"></script>
 </body>

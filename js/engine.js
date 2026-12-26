@@ -124,6 +124,38 @@ function cut(s){
    T=今の時刻(回が単位)。from〜toの間を動く。w=toの先へ続く勢い(途中で止める時に1→0へ減らす) */
 const curve=(t,d,m0,m1)=>t*t*(3-2*t)*d+t*(1-t)*(1-t)*m0-t*t*(1-t)*m1;
 const endOf=to=>to+WAVE;
+/* 何千個ものマスを、1回の命令でまとめて描く(WebGL)。使えない端末では、paintが1個ずつ描く */
+const many=(()=>{
+  let c,gl,buf,data=new Float32Array(0),len=0,sheet=null,W=0,H=0,tw=0,th=0;
+  function setup(){
+    c=document.createElement('canvas');gl=c.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false});if(!gl)return;
+    const pr=gl.createProgram();
+    for(const[k,code]of[[gl.VERTEX_SHADER,'attribute vec4 a;varying vec2 u;void main(){gl_Position=vec4(a.xy,0.,1.);u=a.zw;}'],[gl.FRAGMENT_SHADER,'precision mediump float;varying highp vec2 u;uniform sampler2D s;void main(){gl_FragColor=texture2D(s,u);}']]){
+      const h=gl.createShader(k);gl.shaderSource(h,code);gl.compileShader(h);gl.attachShader(pr,h)}
+    gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){gl=null;return}
+    gl.useProgram(pr);buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);const a=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,4,gl.FLOAT,false,0,0);
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  }
+  return{
+    begin(tiles,w,h){
+      if(c===undefined)try{setup()}catch{gl=null}
+      if(!gl||gl.isContextLost())return false;const max=gl.getParameter(gl.MAX_TEXTURE_SIZE);
+      if(Math.max(tiles.width,tiles.height,w,h)>max)return false;
+      if(sheet!==tiles){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,tiles);sheet=tiles;tw=tiles.width;th=tiles.height}
+      if(c.width!==w||c.height!==h){c.width=w;c.height=h}W=w;H=h;len=0;return true;
+    },
+    /* 真ん中(x,y)、向き(co,si)、大きさt、材料の中の場所(sx,sy) */
+    add(x,y,co,si,sx,sy,t){
+      if(len+24>data.length){const d=new Float32Array(Math.max(9600,data.length*2));d.set(data);data=d}
+      const h=t/2; /* マスのふちは透明なので、となりの材料がにじむ心配はない */
+      for(let k=0;k<6;k++){const a=k===1||k===2||k===4?1:-1,b=k===2||k===4||k===5?1:-1,px=x+(a*co-b*si)*h,py=y+(a*si+b*co)*h;
+        data[len++]=px/W*2-1;data[len++]=1-py/H*2;data[len++]=(sx+(a>0?t:0))/tw;data[len++]=(sy+(b>0?t:0))/th}
+    },
+    end(g){gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,len),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,len/4);
+      g.setTransform(1,0,0,1,0,0);g.drawImage(c,0,0)},
+  };
+})();
 function paint(g,kit,s,T,from,to,w=0){
   const W=s*C,H=s*R,n=C*R,still=from===to,done=plan.done;
   g.setTransform(1,0,0,1,0,0);
@@ -140,7 +172,7 @@ function paint(g,kit,s,T,from,to,w=0){
   /* 完成図を、おさまったマスの所だけ見せる。1マス=1点の濃さの表を引きのばすので、境目が自然にぼける */
   const table=kit.mg.createImageData(C,R),full=i=>table.data[i*4+3]===255;
   for(let i=0;i<n;i++){const e=clamp((at(i)-done[i])/.45+1,0,1);table.data[i*4+3]=Math.round(255*e*e*(3-2*e))}
-  const {t,h,tiles}=kit;
+  const {t,h,tiles}=kit,fast=many.begin(tiles,W,H);
   for(const pass of[true,false])for(let i=0;i<n;i++){ /* おさまったマスを先に、動くマスを上に */
     const f=full(i);if(f!==pass)continue;
     const hx=i%C,hy=i/C|0;
@@ -151,10 +183,11 @@ function paint(g,kit,s,T,from,to,w=0){
       if(S.mode==='move'){const[j,dx,dy]=go(v,k=>plan.moves[k][i]);p=frames[j].pos[i];x=p%C+dx;y=(p/C|0)+dy}
     }
     const a=deg*Math.PI/180,co=Math.cos(a),si=Math.sin(a);
-    const put=(px,py)=>{g.setTransform(co,si,-si,co,(px+.5)*s,(py+.5)*s);g.drawImage(tiles,hx*t,hy*t,t,t,-h,-h,t,t)};
+    const put=(px,py)=>{if(fast)return many.add((px+.5)*s,(py+.5)*s,co,si,hx*t,hy*t,t);g.setTransform(co,si,-si,co,(px+.5)*s,(py+.5)*s);g.drawImage(tiles,hx*t,hy*t,t,t,-h,-h,t,t)};
     put(x,y);
     if(S.mode==='move'&&S.move==='slide'){const wx=x<0?C:x>C-1?-C:0,wy=y<0?R:y>R-1?-R:0;if(wx)put(x+wx,y);if(wy)put(x,y+wy);if(wx&&wy)put(x+wx,y+wy)}
   }
+  if(fast)many.end(g);
   kit.mg.putImageData(table,0,0);
   const l=kit.lg;l.globalCompositeOperation='copy';l.imageSmoothingQuality='low';l.drawImage(kit.map,0,0,W,H);
   l.globalCompositeOperation='source-in';l.drawImage(kit.img,0,0);
@@ -165,7 +198,7 @@ const draw=()=>run?paint(ctx,src,cell,run.T,run.from,run.to,run.w):paint(ctx,src
 function info(){
   const left=S.steps-at,end=left===0;
   $('count').textContent=end?`${S.steps}回で完成`:`あと${left}回`;
-  $('pips').innerHTML=Array.from({length:S.steps},(_,i)=>`<i class="${end?'end':i<at?'on':''}"></i>`).join('');
+  $('pips').style.gap=S.steps>15?'2px':'';$('pips').innerHTML=Array.from({length:S.steps},(_,i)=>`<i class="${end?'end':i<at?'on':''}"></i>`).join('');
   board.setAttribute('aria-label',end?'完成した絵':`マス目に分かれた絵。あと${left}回で完成`);
   tell(left,end); /* 画面ごとの表示は app.js */
 }

@@ -29,7 +29,9 @@ async function imageOf(q){
 }
 
 /* ---- 画面の切りかえ ---- */
-const quizLook={mode:'move',move:'swap',reveal:'slow',cols:20,steps:10,speed:1.6,soft:60};
+/* クイズ全50問の動き方。「自分でつくる」の最初の設定も同じ */
+const quizLook={mode:'move',move:'slide',reveal:'last',cols:60,steps:30,speed:.4,soft:50};
+const homeLook={mode:'move',move:'swap',reveal:'slow',cols:20,steps:10,speed:1.1,soft:60};
 let visit=0,cancel=false;
 const names=['home','game','make','images'];
 const go=n=>{if((location.hash.slice(1)||'home')===n)show();else location.hash=n==='home'?'':n};
@@ -37,11 +39,16 @@ function show(){
   const n=location.hash.slice(1);scr=names.includes(n)?n:'home';visit++;stop();if(busy)cancel=true;
   for(const i of names)$(i).hidden=i!==scr;
   if(scr!=='images')$(scr+'-slot').append($('view'));$('view').hidden=scr==='images';
-  scrollTo(0,0);({home:openHome,game:newGame,make:openMake,images:openImages})[scr]();
+  Sound.bgm(scr==='home'?'home':null);scrollTo(0,0);({home:openHome,game:newGame,make:openMake,images:openImages})[scr]();
 }
-for(const n of['game','make','images'])$('go-'+n).onclick=()=>go(n);
+/* 画像の準備は答えが全部見えるので、トップからは開けない。アドレスの最後に #images を付けて開く */
+for(const n of['game','make'])$('go-'+n).onclick=()=>go(n);
 for(const b of document.querySelectorAll('[data-home]'))b.onclick=()=>go('home');
 addEventListener('hashchange',show);
+/* 音のあり・なし。ほかのボタンは、押すと小さく鳴る(すぐ別の音が鳴るものは除く) */
+const muteLook=()=>{$('mute').setAttribute('aria-pressed',!Sound.muted);$('mute').title=Sound.muted?'音を出す':'音を消す'};muteLook();
+$('mute').onclick=()=>{Sound.toggle();muteLook()};
+addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.closest('#ans')&&!['next','again','go-game'].includes(b.id))Sound.play('tap')});
 function tell(left,end){if(scr==='make')makeInfo(left,end);else if(scr==='game')gameInfo(left)}
 window.tell=tell;
 
@@ -50,7 +57,7 @@ let turnNo=0;
 function openHome(){
   const best=+store('-best')||0;$('best').textContent=best?`これまでの最高は${best}点です。`:'';$('best').hidden=!best;
   const me=visit;
-  const loop=()=>{if(me!==visit)return;pict=blank;turnNo++;S={...quizLook,speed:1.1,move:turnNo%2?'swap':'slide'};restart(true);fill();
+  const loop=()=>{if(me!==visit)return;pict=blank;turnNo++;S={...homeLook,move:turnNo%2?'swap':'slide'};restart(true);fill();
     start({from:0,to:S.steps,T:-.8,auto:true,then:()=>setTimeout(loop,1800)})};
   loop();
 }
@@ -73,15 +80,19 @@ async function ask(){
   if(me!==visit)return;
   if(!img)return finish();
   G.seen=[...G.seen.filter(n=>n!==q.no),q.no].slice(-45);store('-seen',JSON.stringify(G.seen));
-  Object.assign(G,{q,img,done:false});pict=img;S={...quizLook,move:rnd(2)?'swap':'slide'};
+  Object.assign(G,{q,img,done:false});pict=img;S={...quizLook};
   $('qno').textContent=`第${G.i+1}問 / 全${ROUND}問`;$('say').textContent='';$('next').hidden=true;$('view').style.visibility='';
   $('ans').replaceChildren(...shuf([q.a,...q.w]).map(t=>{const b=node('button',t);b.onclick=()=>answer(t);return b}));
-  restart(true);fill();start({from:0,to:S.steps,T:-.8,auto:true});
+  restart(true);fill();heard=0;Sound.bgm('quiz');Sound.duck(false);Sound.play('question');start({from:0,to:S.steps,T:-1/S.speed,auto:true});
 }
-const points=()=>10+9*(S.steps-at); /* 動く前なら100点、完成してからは10点 */
-function gameInfo(){if(G&&!G.done)$('now').textContent=`今答えると${points()}点`}
+const points=()=>10+Math.round(90*(S.steps-at)/S.steps); /* 動く前なら100点、完成してからは10点 */
+let heard=0; /* 音を鳴らし終えた回 */
+function gameInfo(){
+  if(!G||G.done)return;$('now').textContent=`今答えると${points()}点`;
+  if(at>heard){heard=at;Sound.heat(at/S.steps);if(at<S.steps)Sound.play('turn',at/S.steps);else{Sound.play('whole');Sound.heat(0)}}
+}
 function answer(t){
-  if(!G||G.done)return;const ok=t===G.q.a,p=ok?points():0;G.done=true;G.res.push({q:G.q,img:G.img,ok,p,t});
+  if(!G||G.done)return;const ok=t===G.q.a,p=ok?points():0;G.done=true;G.res.push({q:G.q,img:G.img,ok,p,t});Sound.duck(true);Sound.play(ok?'right':'wrong');
   for(const b of $('ans').children){const mine=b.textContent===t,right=b.textContent===G.q.a;b.disabled=true;b.className=right?'ok':'ng';if(right)b.textContent='○ '+b.textContent;else if(mine)b.textContent='× '+b.textContent}
   $('now').textContent=`合計 ${G.res.reduce((s,r)=>s+r.p,0)}点`;$('say').textContent=ok?`正解！ ${p}点`:`ざんねん。正解は「${G.q.a}」`;
   if(run)run.rate=Math.max(1,(endOf(S.steps)-run.T)*S.speed/1.4); /* 答えたら、残りは早回しで見せる */
@@ -90,6 +101,7 @@ function answer(t){
 $('next').onclick=()=>{if(!G?.done)return;stop();$('next').hidden=true;if(++G.i<ROUND)ask();else finish()};
 function finish(){
   stop();const sum=G.res.reduce((s,r)=>s+r.p,0);if(sum>(+store('-best')||0))store('-best',sum);
+  const hit=G.res.filter(r=>r.ok).length;Sound.bgm(null);if(G.res.length)Sound.play(hit===G.res.length?'perfect':hit?'fanfare':'zero');
   $('play').hidden=true;$('result').hidden=false;
   $('total').replaceChildren(String(sum),node('small',`点 / ${ROUND*100}点`));
   $('score').replaceChildren(...G.res.map(r=>{const li=node('li');li.append(thumb(r.img,240,240),node('b',`${r.ok?'○':'×'} ${r.q.a}`),node('span',r.ok?`${r.p}点`:`答え: ${r.t}`));return li}));
@@ -98,7 +110,7 @@ $('empty-go').onclick=()=>go('images');
 $('again').onclick=()=>{visit++;newGame()};
 
 /* ---- 自分でつくる ---- */
-const M={mode:'move',move:'swap',reveal:'slow',cols:24,steps:10,speed:1.4,soft:60,shape:'quiz',q:'この絵はなに？',a:'',w1:'',w2:'',w3:''};
+const M={...quizLook,shape:'quiz',q:'この絵はなに？',a:'',w1:'',w2:'',w3:''};
 let mine=null,film=null,ready=null;
 try{const o=JSON.parse(store('')||'{}');if((o.v||0)<2){delete o.cols;delete o.speed}if((o.v||0)<3)delete o.mode;if((o.v||0)<4&&o.pic!=='mine')for(const k of['a','w1','w2','w3'])delete o[k]; /* 前の版の見本の答えは消す */
   for(const k in M)if(typeof o[k]===typeof M[k])M[k]=o[k]}catch{}

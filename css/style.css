@@ -2,7 +2,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--on);font:500 16px/1.55 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow-x:clip}
-main{max-width:1240px;margin:auto;padding:20px max(16px,3vw) 40px}
+main{position:relative;max-width:1240px;margin:auto;padding:20px max(16px,3vw) 40px}
 h1,h2{font-size:clamp(26px,4vw,40px);font-weight:900;line-height:1.1;margin:0}
 h2{font-size:clamp(22px,3vw,30px)}h3{font-size:19px;margin:0}
 p{margin:0}
@@ -12,6 +12,12 @@ button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 .bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:16px}
 .back{background:var(--soft);color:#fff}
+/* 音のボタンは、どの画面でも右上に置く */
+#mute{position:absolute;z-index:2;top:20px;right:max(16px,3vw);width:44px;padding:0;display:grid;place-items:center}
+#mute svg{width:24px;height:24px}
+#mute[aria-pressed=true]{color:var(--yellow)}
+#mute[aria-pressed=true] .no,#mute[aria-pressed=false] .yes{display:none}
+.bar{padding-right:56px}
 .push{margin-left:auto}
 .yellow{background:var(--yellow);color:var(--dark)}.red{background:var(--red);color:#fff}
 .big{min-height:60px;font-size:19px;font-weight:900;width:100%}
@@ -40,7 +46,6 @@ button:disabled{opacity:.45;cursor:default}
 .doors button{min-height:132px;border-radius:20px;padding:16px;display:grid;gap:4px;align-content:center;text-align:center}
 .doors b{font-size:clamp(20px,3.6vw,28px);font-weight:900;line-height:1.2}
 .doors span{font-size:15px;line-height:1.4}
-#home .link{justify-self:center;background:none;color:var(--yellow);text-decoration:underline;text-underline-offset:4px}
 
 #play{display:grid;gap:14px;max-width:900px;margin:auto}
 #qbar{display:flex;gap:16px;align-items:baseline;justify-content:space-between;font-weight:900;font-size:19px}
@@ -102,4 +107,5 @@ input[type=range]{width:100%;height:32px;accent-color:var(--yellow);margin:0;dis
 .row p{font-size:14px;color:var(--sub);line-height:1.45}
 .row .up{min-height:44px;font-size:15px;padding:4px 14px;background:var(--soft)}
 @media(min-width:880px){.two{grid-template-columns:minmax(0,1fr) 350px}}
+@media(max-width:380px){#home h1{font-size:25px}}
 @media(max-width:560px){#score{grid-template-columns:minmax(0,1fr)}#score li{grid-template-columns:96px minmax(0,1fr);column-gap:12px;align-items:center}#score canvas{grid-row:span 2}#sub{grid-template-columns:repeat(2,minmax(0,1fr))}#turns svg{width:20px;height:20px}#turns button{gap:4px;padding:6px 4px}.doors button{min-height:120px;padding:12px 8px}.push{margin-left:0;width:100%}.row{grid-template-columns:1.8em 72px minmax(0,1fr)}.row .up{grid-column:3}}
