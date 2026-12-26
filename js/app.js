@@ -263,7 +263,7 @@ $('movie').onclick=async()=>{
 $('download').onclick=()=>{if(film)$('msg').textContent=save(film.blob,film.name)};
 
 // XのWeb投稿画面では端末のファイルを指定できないため、ファイル共有と併設する。
-const postText=document.querySelector('link[rel="canonical"]').href+'\n#コレワカル';
+const postText=document.querySelector('link[rel="canonical"]').href+'\n#コレナンダ';
 $('post-text').textContent=postText;
 $('post-x').href='https://x.com/intent/post?text='+encodeURIComponent(postText);
 function prepareShare(){
