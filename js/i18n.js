@@ -18,7 +18,8 @@ const I18n=(()=>{
   const key='korenanda-language';
   let saved;
   try{saved=localStorage.getItem(key)}catch{}
-  let lang=supported(saved)?saved:
+  const requested=new URLSearchParams(location.search).get('lang');
+  let lang=supported(requested)?requested:supported(saved)?saved:
     [...(navigator.languages||[]),navigator.language].map(match).find(Boolean)||'en';
   function t(key,...args){
     return MESSAGES[lang][key].replace(/\{(\d+)\}/g,(_,i)=>args[i]);
@@ -32,6 +33,9 @@ const I18n=(()=>{
   }
   function render(){
     select.value=lang;
+    const lab=document.getElementById('lab');
+    lab.textContent=lang==='ja'?'カメレオンJPの実験場':'ChameleonJP Lab';
+    lab.search='?lang='+encodeURIComponent(lang);
     document.documentElement.lang=lang;
     document.title=t('title');
     document.querySelector('meta[name=description]').content=t('intro')+' '+t('playHint');
@@ -49,6 +53,11 @@ const I18n=(()=>{
   select.onchange=()=>{
     lang=select.value;
     try{localStorage.setItem(key,lang)}catch{}
+    if(requested){
+      const url=new URL(location.href);
+      url.searchParams.set('lang',lang);
+      try{history.replaceState(history.state,'',url)}catch{}
+    }
     render();
     document.dispatchEvent(new Event('localechange'));
   };
