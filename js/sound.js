@@ -40,10 +40,10 @@ const SE={
   /* 不正解のブザー「ブブー」 */
   wrong(c,o,t){for(const[s,d]of[[0,.15],[.22,.65]])for(const f of[116,123,233])tone(c,o,t+s,{f,d,type:'square',g:.11,a:.005,hold:true,cut:1500})},
   /* 結果発表のファンファーレ */
-  fanfare(c,o,t){
-    [[0,[67],.11],[.13,[67],.11],[.26,[67],.11],[.39,[67,72,76],.42],[.85,[65,69,74],.2],[1.08,[67,71,74],.2],[1.31,[67,72,76,79],1.3]].forEach(([s,n,d])=>brass(c,o,t+s,n,d,.07));
+  fanfare(c,o,t,end=1.3){
+    [[0,[67],.11],[.13,[67],.11],[.26,[67],.11],[.39,[67,72,76],.42],[.85,[65,69,74],.2],[1.08,[67,71,74],.2],[1.31,[67,72,76,79],end]].forEach(([s,n,d])=>brass(c,o,t+s,n,d,.07));
     for(const s of[0,.13,.26])hiss(c,o,t+s,{d:.07,g:.09,low:2500});
-    drum(c,o,t+.39);drum(c,o,t+1.31,.6);hiss(c,o,t+.39,{d:.5,g:.07});hiss(c,o,t+1.31,{d:1.3,g:.11,low:5000});
+    drum(c,o,t+.39);drum(c,o,t+1.31,.6);hiss(c,o,t+.39,{d:.5,g:.07});hiss(c,o,t+1.31,{d:end,g:.11,low:5000});
   },
   /* 全問正解。もり上がって、上の音まで上がる */
   perfect(c,o,t){
@@ -80,6 +80,21 @@ const SONGS={
   }},
 };
 
+/* ---- 動画に付ける音。長さsecs秒ぶんを、まとめて作る ----
+   1回動くたびにドレミ…と1つずつ上がり、絵が完成した時(end秒)から3秒のファンファーレ */
+const FANFARE=3;
+async function forVideo({head,steps,speed,end,secs}){
+  const A=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!A)return null;
+  const rate=48000,c=new A(2,Math.ceil(secs*rate),rate),o=c.createDynamicsCompressor();o.threshold.value=-14;o.ratio.value=6;o.connect(c.destination);
+  const low=steps>15?48:60,scale=[0,2,4,5,7,9,11]; /* 回数が多い時は、低いドから始める */
+  for(let k=0;k<steps;k++)bell(c,o,head+k*speed,low+12*Math.floor(k/7)+scale[k%7],Math.min(.6,Math.max(.25,speed*1.2)),.3);
+  SE.fanfare(c,o,end,FANFARE-1.31-.05);
+  const b=await c.startRendering();let top=0;
+  for(let n=0;n<2;n++)for(const v of b.getChannelData(n))top=Math.max(top,Math.abs(v));
+  if(top)for(let n=0;n<2;n++){const d=b.getChannelData(n);for(let i=0;i<d.length;i++)d[i]*=.85/top}
+  return b;
+}
+
 /* ---- 鳴らす仕組み ---- */
 let ac=null,out=null,mute=false,want=null,now=null,hot=0;
 try{mute=localStorage.getItem(KEY+'-mute')==='1'}catch{}
@@ -108,7 +123,7 @@ function sync(){
 const LEVEL=.5;
 document.addEventListener('visibilitychange',()=>{if(ac)(quiet()?ac.suspend():ac.resume()).catch(()=>{})});
 return{
-  SE,SONGS,
+  SE,SONGS,forVideo,FANFARE,
   play(name,p){if(ac&&!quiet())SE[name](ac,out,ac.currentTime+.01,p)},
   bgm(name){want=name;hot=0;sync()},
   /* 答えたあとなど、効果音を聞かせたい間はBGMを小さくする */

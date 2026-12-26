@@ -218,21 +218,26 @@ $('movie').onclick=async()=>{
   if(!mine){$('msg').textContent='先に画像を選んでください。';$('file').focus();return}
   const right=M.a.trim(),others=[...new Set(['w1','w2','w3'].map(k=>M[k].trim()).filter(t=>t&&t!==right))];
   if(M.shape==='quiz'&&!right){$('msg').textContent='正解を入れてください。';$('a').focus();return}
+  const AC=window.AudioContext||window.webkitAudioContext,live=!window.AudioEncoder&&AC?new AC():null; /* 録画で音を付ける端末では、ボタンを押したこの時に用意する */
+  live?.resume().catch(()=>{});
   if(run){stop();at=0;size()}drop();busy=true;cancel=false;info();$('msg').textContent='動画を作る準備をしています。';
   try{
     fill();const quiz=M.shape==='quiz',list=quiz&&others.length?shuf([right,...others]):[],room=list.length>1?920:1160;
     const s=quiz?even(Math.floor(Math.min(960/C,room/R))):even(Math.floor(1080/Math.max(C,R)));
     const[pc,pg]=newCanvas(Math.max(2,s)*C,Math.max(2,s)*R),kit=cut(Math.max(2,s)),[c,g]=quiz?newCanvas(1080,1920):[pc,pg];
     if(quiz)await Promise.race([document.fonts.load(`900 60px "Zen Maru Gothic"`,M.q+right+others.join('')+'正解はABCD'),new Promise(r=>setTimeout(r,4000))]).catch(()=>{});
-    const head=1,endT=head+endOf(M.steps)*M.speed,secs=endT+(quiz?3.2:1.5);
+    const head=1,endT=head+endOf(M.steps)*M.speed,secs=endT+Sound.FANFARE; /* 完成した絵を写したまま、ファンファーレ3秒 */
     const shot=t=>{if(cancel)throw new Error('cancel');const T=Math.max(0,(t-head)/M.speed);paint(pg,kit,Math.max(2,s),T,0,M.steps);if(quiz)card(g,pc,T,clamp((t-endT-.7)/.35,0,1),list)};
     const say=p=>{if(!cancel)$('msg').textContent=`動画を作っています。${Math.min(99,Math.round(p*100))}%。この画面を開いたままにしてください。`};
-    const blob=await encode(c,shot,secs,say)||await record(c,shot,secs,say);
+    const sound=await Sound.forVideo({head,steps:M.steps,speed:M.speed,end:endT,secs}).catch(()=>null);
+    let blob=null,heardIn=!!sound;
+    if(sound)blob=await encode(c,shot,secs,say,sound)||(cancel?null:await record(c,shot,secs,say,sound,live).catch(()=>null));
+    if(!blob&&!cancel){heardIn=false;blob=await encode(c,shot,secs,say)||await record(c,shot,secs,say)} /* どうしても音が付かない時は、絵だけでも作る */
     if(cancel)throw 0;
     film={blob,url:URL.createObjectURL(blob),name:'korenanda.'+(blob.type.includes('mp4')?'mp4':'webm')};
-    $('player').src=film.url;$('player').play().catch(()=>{});$('film').hidden=false;$('msg').textContent='動画ができました。';$('film').scrollIntoView({block:'center'});
+    $('player').src=film.url;$('player').play().catch(()=>{});$('film').hidden=false;$('msg').textContent=heardIn?'動画ができました。再生すると、音も出ます。':'動画ができました。この端末では、音を付けられませんでした。';$('film').scrollIntoView({block:'center'});
   }catch{$('msg').textContent=cancel?'':'このブラウザでは動画を作れませんでした。'}
-  busy=false;cancel=false;if(scr==='make')info();
+  live?.close().catch(()=>{});busy=false;cancel=false;if(scr==='make')info();
 };
 $('download').onclick=async()=>{if(film)$('msg').textContent=await save(film.blob,film.name)};
 
