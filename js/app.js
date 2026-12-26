@@ -29,7 +29,7 @@ async function imageOf(q){
 }
 
 /* ---- 画面の切りかえ ---- */
-/* クイズ全50問の動き方。「自分でつくる」の最初の設定も同じ */
+/* クイズ全問の動き方。「自分でつくる」の最初の設定も同じ */
 const quizLook={mode:'move',move:'slide',reveal:'last',cols:60,steps:30,speed:.4,soft:50};
 const homeLook={mode:'move',move:'swap',reveal:'slow',cols:20,steps:10,speed:1.1,soft:60};
 let visit=0,cancel=false;
@@ -79,7 +79,7 @@ async function ask(){
   while(!img&&(q=G.pool.shift()))try{img=await imageOf(q)}catch{} /* 開けない画像は飛ばす */
   if(me!==visit)return;
   if(!img)return finish();
-  G.seen=[...G.seen.filter(n=>n!==q.no),q.no].slice(-45);store('-seen',JSON.stringify(G.seen));
+  G.seen=[...G.seen.filter(n=>n!==q.no),q.no].slice(-Math.floor(QUIZ.filter(real).length*.9));store('-seen',JSON.stringify(G.seen));
   Object.assign(G,{q,img,done:false,miss:[],time:0,after:0});pict=img;S={...quizLook};
   $('qno').textContent=`第${G.i+1}問 / 全${ROUND}問`;$('say').textContent=G.i?'':'早く、少ない回数で当てるほど高得点です。';$('next').hidden=true;$('view').style.visibility='';
   $('ans').replaceChildren(...shuf([q.a,...q.w]).map(t=>{const b=node('button',t);b.onclick=()=>answer(t,b);return b}));
@@ -239,7 +239,8 @@ let urls=[];
 async function openImages(){
   const me=visit;await loaded;if(me!==visit)return;
   urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
-  const n=QUIZ.filter(real).length;$('ready').textContent=n<ROUND?`50問のうち${n}問に画像があります。5問そろうと、ゲームで遊べます。`:`50問のうち${n}問に画像があります。ゲームには、この${n}問から出ます。`;
+  const n=QUIZ.filter(real).length;$('ready').textContent=n<ROUND?`${QUIZ.length}問のうち${n}問に画像があります。5問そろうと、ゲームで遊べます。`:`${QUIZ.length}問のうち${n}問に画像があります。ゲームには、この${n}問から出ます。`;
+  const rest=QUIZ.filter(q=>!real(q)).length;$('copy').textContent=rest?`まだ画像がない${rest}問をコピー`:`お題${QUIZ.length}問をコピー`;
   $('list').replaceChildren(...[...new Set(QUIZ.map(q=>q.cat))].map(cat=>{
     const box=node('div');box.append(node('h3',cat),...QUIZ.filter(q=>q.cat===cat).map(q=>{
       const row=node('div',null,'row'),num=String(q.no).padStart(2,'0');let pic;
@@ -249,8 +250,8 @@ async function openImages(){
       row.append(node('span',num,'n'),pic,txt,up);return row}));return box}));
 }
 $('copy').onclick=async()=>{
-  const t=QUIZ.map(q=>`${String(q.no).padStart(2,'0')}\t${q.a}\t${q.tip}`).join('\n');
-  try{await navigator.clipboard.writeText(t);$('imsg').textContent='番号・お題・画像の注意を、50問ぶんコピーしました。'}catch{$('imsg').textContent='コピーできませんでした。下の一覧を選んでコピーしてください。'}
+  const list=QUIZ.filter(q=>!real(q)),t=(list.length?list:QUIZ).map(q=>`${String(q.no).padStart(2,'0')}\t${q.a}\t${q.tip}`).join('\n');
+  try{await navigator.clipboard.writeText(t);$('imsg').textContent='番号・お題・画像の注意を、'+(list.length||QUIZ.length)+'問ぶんコピーしました。'}catch{$('imsg').textContent='コピーできませんでした。下の一覧を選んでコピーしてください。'}
 };
 async function take(pairs){
   let ok=0;const bad=[];$('imsg').textContent='画像を読み込んでいます。';let kept=true;
@@ -259,7 +260,7 @@ async function take(pairs){
   $('imsg').textContent=`${ok}枚を入れました。`+(bad.length?`開けなかった画像: ${bad.join('、')}`:'')+(kept?'':'この端末に残せなかったので、ページを閉じると消えます。');
 }
 $('many').onchange=e=>{const fs=[...e.target.files],ok=[],no=[];e.target.value='';
-  for(const f of fs){const m=/^0*(\d{1,2})(?!\d)/.exec(f.name),n=m?+m[1]:0;n>=1&&n<=QUIZ.length?ok.push([n,f]):no.push(f.name)}
+  for(const f of fs){const m=/^0*(\d{1,3})(?!\d)/.exec(f.name),n=m?+m[1]:0;n>=1&&n<=QUIZ.length?ok.push([n,f]):no.push(f.name)}
   if(!ok.length){$('imsg').textContent='番号で始まるファイルがありませんでした。例: 01.jpg';return}
   take(ok).then(()=>{if(no.length)$('imsg').textContent+=`番号がなく入れなかった画像: ${no.join('、')}`})};
 
