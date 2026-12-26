@@ -18,7 +18,7 @@ const thumb=(img,w=160,h=120)=>{const c=document.createElement('canvas');c.width
 /* ---- 画面の切りかえ ---- */
 /* クイズ全問の動き方。トップの「？」の札と、「自分でつくる」の最初の設定も同じ */
 const quizLook={mode:'move',move:'slide',reveal:'last',cols:60,steps:30,speed:.4,soft:50};
-let visit=0,cancel=false;
+let visit=0,cancel=false,playRequested=false;
 const names=['home','game','make'];
 const go=n=>{if((location.hash.slice(1)||'home')===n)show();else location.hash=n==='home'?'':n};
 function show(){
@@ -28,8 +28,10 @@ function show(){
   for(const i of names)$(i).hidden=i!==scr;
   $(scr+'-slot').append($('view'));
   Sound.bgm(scr==='home'?'home':null);scrollTo(0,0);({home:openHome,game:newGame,make:openMake})[scr]();
+  playRequested=false;
 }
-for(const n of['game','make'])$('go-'+n).onclick=()=>go(n);
+$('go-game').onclick=()=>{playRequested=true;go('game')};
+$('go-make').onclick=()=>go('make');
 for(const b of document.querySelectorAll('[data-home]'))b.onclick=()=>go('home');
 addEventListener('hashchange',show);
 /* 音のあり・なし。ほかのボタンは、押すと小さく鳴る(すぐ別の音が鳴るものは除く) */
@@ -52,8 +54,52 @@ function openHome(){
 }
 
 /* ---- クイズ ---- */
+// 実験場の共通送信処理が受け取るまで、開始時刻と同じIDを保持する。
+const recordStart=(()=>{
+  if(location.origin!=='https://chameleonjp.com'||!['/korenanda/','/korenanda/index.html'].includes(location.pathname))return ()=>{};
+  const prefix='korenanda:pending:',pending=new Map();
+  const sender='/chameleonjp_lab/play-start.js?v=7c43f48cf941';
+  let record,sending=false,timer,attempt=0;
+  async function flush(){
+    if(sending||navigator.onLine===false)return;
+    clearTimeout(timer);sending=true;
+    try{
+      record??=(await import(attempt?sender+'&retry='+attempt:sender)).recordPlayStart;
+      for(const [id,startedAt] of pending){
+        if(!record('korenanda',{id,startedAt}))continue;
+        pending.delete(id);
+        try{localStorage.removeItem(prefix+id)}catch{}
+      }
+    }catch{}finally{
+      sending=false;
+      if(pending.size)timer=setTimeout(flush,5000*2**Math.min(attempt++,5));
+      else attempt=0;
+    }
+  }
+  function recover(){
+    try{
+      for(const key of Object.keys(localStorage)){
+        if(!key.startsWith(prefix))continue;
+        const id=key.slice(prefix.length),time=Number(localStorage.getItem(key));
+        if(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id)&&
+           Number.isSafeInteger(time)&&time>0&&time<=Date.now()+60000)pending.set(id,time);
+      }
+    }catch{}
+    flush();
+  }
+  addEventListener('online',recover);
+  addEventListener('pageshow',recover);
+  return ()=>{
+    try{
+      const id=crypto.randomUUID(),time=Date.now();
+      pending.set(id,time);
+      try{localStorage.setItem(prefix+id,String(time))}catch{}
+      flush();
+    }catch{}
+  };
+})();
 const ROUND=5;let G=null;
-function newGame(){
+function newGame(manual=playRequested){
   scrollTo(0,0);
   $('play').hidden=false;$('empty').hidden=true;$('result').hidden=true;
   $('ans').textContent='';$('say').textContent='';$('now').textContent='';
@@ -61,7 +107,7 @@ function newGame(){
   let seen=[];try{seen=JSON.parse(store('-seen')||'[]')}catch{}
   if(!Array.isArray(seen))seen=[];
   const pool=shuf(QUIZ.slice()).sort((a,b)=>seen.indexOf(a.no)-seen.indexOf(b.no)); /* 最近出た問題は後ろへ */
-  G={pool,seen,i:0,res:[],q:null,done:true};ask();
+  G={pool,seen,i:0,res:[],q:null,done:true,manual};ask();
 }
 async function ask(){
   const me=visit;let img=null,q;
@@ -83,6 +129,7 @@ async function ask(){
     return b;
   }));
   restart(true);fill();heard=0;Sound.bgm('quiz');Sound.duck(false);Sound.play('question');start({from:0,to:S.steps,T:-1/S.speed,auto:true,then:timeUp});clock();
+  if(G.manual&&G.i===0)recordStart();
   if(G.pool[0])new Image().src=G.pool[0].img; /* 次の絵を先に読み込み、待たせない */
 }
 /* 点数 = 速さの点 × 何回目で当てたか
@@ -148,7 +195,7 @@ function finish(){
     return li;
   }));
 }
-$('empty-go').onclick=$('again').onclick=()=>{visit++;newGame()};
+$('empty-go').onclick=$('again').onclick=()=>{visit++;newGame(true)};
 
 /* ---- 自分でつくる ---- */
 const M={...quizLook,q:'',a:'',w1:'',w2:'',w3:''};
