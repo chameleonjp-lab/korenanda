@@ -55,7 +55,7 @@ window.tell=tell;
 /* ---- トップ: 「？」の札がくり返し動く ---- */
 let turnNo=0;
 function openHome(){
-  const best=+store('-best')||0;$('best').textContent=best?`これまでの最高は${best}点です。`:'';$('best').hidden=!best;
+  const best=+store('-best2')||0;$('best').textContent=best?`これまでの最高は${best}点です。`:'';$('best').hidden=!best;
   const me=visit;
   const loop=()=>{if(me!==visit)return;pict=blank;turnNo++;S={...homeLook,move:turnNo%2?'swap':'slide'};restart(true);fill();
     start({from:0,to:S.steps,T:-.8,auto:true,then:()=>setTimeout(loop,1800)})};
@@ -80,31 +80,54 @@ async function ask(){
   if(me!==visit)return;
   if(!img)return finish();
   G.seen=[...G.seen.filter(n=>n!==q.no),q.no].slice(-45);store('-seen',JSON.stringify(G.seen));
-  Object.assign(G,{q,img,done:false});pict=img;S={...quizLook};
-  $('qno').textContent=`第${G.i+1}問 / 全${ROUND}問`;$('say').textContent='';$('next').hidden=true;$('view').style.visibility='';
-  $('ans').replaceChildren(...shuf([q.a,...q.w]).map(t=>{const b=node('button',t);b.onclick=()=>answer(t);return b}));
-  restart(true);fill();heard=0;Sound.bgm('quiz');Sound.duck(false);Sound.play('question');start({from:0,to:S.steps,T:-1/S.speed,auto:true});
+  Object.assign(G,{q,img,done:false,miss:[],time:0,after:0});pict=img;S={...quizLook};
+  $('qno').textContent=`第${G.i+1}問 / 全${ROUND}問`;$('say').textContent=G.i?'':'早く、少ない回数で当てるほど高得点です。';$('next').hidden=true;$('view').style.visibility='';
+  $('ans').replaceChildren(...shuf([q.a,...q.w]).map(t=>{const b=node('button',t);b.onclick=()=>answer(t,b);return b}));
+  restart(true);fill();heard=0;Sound.bgm('quiz');Sound.duck(false);Sound.play('question');start({from:0,to:S.steps,T:-1/S.speed,auto:true});clock();
 }
-const points=()=>10+Math.round(90*(S.steps-at)/S.steps); /* 動く前なら100点、完成してからは10点 */
+/* 点数 = 速さの点 × 何回目で当てたか
+   速さ: 動く前は100点。絵がそろう時に40点まで下がり、そのあと10秒かけて10点まで下がる
+   回数: 1回目はそのまま、2回目は4割、3回目は1割、4回目は残り1つなので0点。
+   絵を見ずに順番に押すと平均37点ほどで、そろうまで待って1回で当てる40点より低い */
+const TRY=[1,.4,.1,0],AFTER=10;
+const pace=()=>run?100-60*clamp(run.T/endOf(S.steps),0,1):40-30*clamp(G.after/AFTER,0,1);
+const points=()=>Math.round(pace()*TRY[G.miss.length]);
+/* 答えを待つ間、毎コマ時間を進めて、今の点を見せる。画面を隠している間は進まない */
+function clock(){
+  const g=G,q=G.q;let last=null;
+  const tick=now=>{
+    if(G!==g||g.q!==q||g.done||scr!=='game')return;
+    const dt=last===null?0:Math.min(100,now-last)/1000;last=now;g.time+=dt;if(!run)g.after+=dt;
+    const t=`今答えると${points()}点`;if($('now').textContent!==t)$('now').textContent=t;requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
 let heard=0; /* 音を鳴らし終えた回 */
 function gameInfo(){
-  if(!G||G.done)return;$('now').textContent=`今答えると${points()}点`;
+  if(!G||G.done)return;
   if(at>heard){heard=at;Sound.heat(at/S.steps);if(at<S.steps)Sound.play('turn',at/S.steps);else{Sound.play('whole');Sound.heat(0)}}
 }
-function answer(t){
-  if(!G||G.done)return;const ok=t===G.q.a,p=ok?points():0;G.done=true;G.res.push({q:G.q,img:G.img,ok,p,t});Sound.duck(true);Sound.play(ok?'right':'wrong');
-  for(const b of $('ans').children){const mine=b.textContent===t,right=b.textContent===G.q.a;b.disabled=true;b.className=right?'ok':'ng';if(right)b.textContent='○ '+b.textContent;else if(mine)b.textContent='× '+b.textContent}
-  $('now').textContent=`合計 ${G.res.reduce((s,r)=>s+r.p,0)}点`;$('say').textContent=ok?`正解！ ${p}点`:`ざんねん。正解は「${G.q.a}」`;
+function answer(t,btn){
+  if(!G||G.done||btn.disabled)return;
+  if(t!==G.q.a){ /* まちがい: その答えだけ消して、当たるまで続ける */
+    G.miss.push(t);btn.disabled=true;btn.className='ng';btn.textContent='× '+t;
+    Sound.play('wrong');Sound.duck(true);const g=G,q=G.q;setTimeout(()=>{if(G===g&&g.q===q&&!g.done)Sound.duck(false)},900);
+    $('say').textContent=G.miss.length<3?'ちがいます。もう一度どうぞ。':'ちがいます。残りは1つです。';return;
+  }
+  const p=points(),n=G.miss.length+1;G.done=true;G.res.push({q:G.q,img:G.img,p,n,time:G.time});Sound.duck(true);Sound.play('right');
+  for(const b of $('ans').children){b.disabled=true;b.className=b===btn?'ok':'ng'}btn.textContent='○ '+t;
+  $('now').textContent=`合計 ${G.res.reduce((s,r)=>s+r.p,0)}点`;$('say').textContent=`${n}回目で正解！ ${p}点`;
   if(run)run.rate=Math.max(1,(endOf(S.steps)-run.T)*S.speed/1.4); /* 答えたら、残りは早回しで見せる */
   $('next').textContent=G.i+1<ROUND?'次の問題':'結果を見る';$('next').hidden=false;$('next').focus({preventScroll:true});
 }
 $('next').onclick=()=>{if(!G?.done)return;stop();$('next').hidden=true;if(++G.i<ROUND)ask();else finish()};
 function finish(){
-  stop();const sum=G.res.reduce((s,r)=>s+r.p,0);if(sum>(+store('-best')||0))store('-best',sum);
-  const hit=G.res.filter(r=>r.ok).length;Sound.bgm(null);if(G.res.length)Sound.play(hit===G.res.length?'perfect':hit?'fanfare':'zero');
+  stop();const sum=G.res.reduce((s,r)=>s+r.p,0);if(sum>(+store('-best2')||0))store('-best2',sum);
+  const hit=G.res.filter(r=>r.n===1).length;Sound.bgm(null);if(G.res.length)Sound.play(hit===G.res.length?'perfect':hit?'fanfare':'zero');
   $('play').hidden=true;$('result').hidden=false;
   $('total').replaceChildren(String(sum),node('small',`点 / ${ROUND*100}点`));
-  $('score').replaceChildren(...G.res.map(r=>{const li=node('li');li.append(thumb(r.img,240,240),node('b',`${r.ok?'○':'×'} ${r.q.a}`),node('span',r.ok?`${r.p}点`:`答え: ${r.t}`));return li}));
+  $('detail').textContent=G.res.length?`1回目で正解 ${hit}問、答えるまで平均${(G.res.reduce((s,r)=>s+r.time,0)/G.res.length).toFixed(1)}秒`:'';
+  $('score').replaceChildren(...G.res.map(r=>{const li=node('li'),d=node('div');d.append(node('b',r.q.a),node('span',`${r.p}点`),node('small',`${r.n}回目・${r.time.toFixed(1)}秒`));li.append(thumb(r.img,240,240),d);return li}));
 }
 $('empty-go').onclick=()=>go('images');
 $('again').onclick=()=>{visit++;newGame()};
