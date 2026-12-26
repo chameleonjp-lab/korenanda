@@ -181,7 +181,7 @@ function labels(){
   $('colsv').textContent=`${C} × ${R}`;$('softv').textContent=M.soft?M.soft+'%':msg('none');$('stepsv').textContent=M.steps;$('speedv').textContent=msg('seconds',decimal(M.speed));$('moveset').hidden=M.mode!=='move';
 }
 /* 何かを変えたら、作り終えた動画は古いので片づける */
-function drop(){if(!film)return;URL.revokeObjectURL(film.url);film=null;$('player').removeAttribute('src');$('film').hidden=true;$('msg').textContent=''}
+function drop(){if(!film)return;$('share-video').onclick=null;URL.revokeObjectURL(film.url);film=null;$('player').removeAttribute('src');$('film').hidden=true;$('msg').textContent=''}
 function apply(){keep();drop();restart(true);labels()}
 for(const n of['mode','move','reveal'])for(const r of document.getElementsByName(n)){r.checked=r.value===M[n];r.onchange=()=>{M[n]=r.value;apply()}}
 for(const r of document.getElementsByName('shape')){r.checked=r.value===M.shape;r.onchange=()=>{M.shape=r.value;keep();drop()}}
@@ -232,7 +232,7 @@ $('movie').onclick=async()=>{
   const right=M.a.trim(),others=[...new Set(['w1','w2','w3'].map(k=>M[k].trim()).filter(t=>t&&t!==right))];
   if(M.shape==='quiz'&&!right){$('msg').textContent=msg('needA');$('a').focus();return}
   const AC=window.AudioContext||window.webkitAudioContext;let live=null;
-  try{if(!window.AudioEncoder&&AC)live=new AC()}catch{} /* 録画で音を付ける端末では、ボタンを押したこの時に用意する */
+  try{if(type&&AC)live=new AC()}catch{} /* 録画で音を付ける端末では、ボタンを押したこの時に用意する */
   live?.resume().catch(()=>{});
   if(run){stop();at=0;size()}drop();busy=true;cancel=false;info();$('msg').textContent=msg('preparing');
   try{
@@ -244,23 +244,65 @@ $('movie').onclick=async()=>{
     const shot=t=>{if(cancel)throw new Error('cancel');const T=Math.max(0,(t-head)/M.speed);paint(pg,kit,Math.max(2,s),T,0,M.steps);if(quiz)card(g,pc,T,clamp((t-endT-.7)/.35,0,1),list)};
     const say=p=>{if(!cancel)$('msg').textContent=msg('making',Math.min(99,Math.round(p*100)))};
     const sound=await Sound.forVideo({head,steps:M.steps,speed:M.speed,end:endT,secs}).catch(()=>null);
-    let blob=null,heardIn=!!sound;
-    if(sound)blob=await encode(c,shot,secs,say,sound)||(cancel?null:await record(c,shot,secs,say,sound,live).catch(()=>null));
-    if(!blob&&!cancel){heardIn=false;blob=await encode(c,shot,secs,say)||await record(c,shot,secs,say)} /* どうしても音が付かない時は、絵だけでも作る */
-    if(cancel)throw 0;
+    if(cancel||!sound)throw new Error('audio');
+    // 音声付きのMP4を優先。端末が対応していないときは音声付きの録画を試す。
+    const ac=await soundConf();
+    const preferRecorder=live&&type.includes('mp4a')&&ac?.[1]!=='aac';
+    let blob=null;
+    if(preferRecorder)blob=await record(c,shot,secs,say,sound,live).catch(()=>null);
+    if(!blob&&!cancel&&ac)blob=await encode(c,shot,secs,say,sound,ac).catch(()=>null);
+    if(!blob&&!cancel&&!preferRecorder)blob=await record(c,shot,secs,say,sound,live);
+    if(!blob)throw new Error('recording');
+    if(cancel)throw new Error('cancel');
     film={blob,url:URL.createObjectURL(blob),name:'korenanda.'+(blob.type.includes('mp4')?'mp4':'webm')};
-    $('player').src=film.url;$('player').play().catch(()=>{});$('film').hidden=false;$('msg').textContent=msg(heardIn?'complete':'silent');$('film').scrollIntoView({block:'center'});
+    prepareShare();
+    $('player').src=film.url;$('player').play().catch(()=>{});$('film').hidden=false;$('msg').textContent=msg('complete');$('film').scrollIntoView({block:'center'});
   }catch{$('msg').textContent=cancel?'':msg('unavailable')}
   live?.close().catch(()=>{});busy=false;cancel=false;if(scr==='make')info();
 };
 $('download').onclick=()=>{if(film)$('msg').textContent=save(film.blob,film.name)};
 
+// XのWeb投稿画面では端末のファイルを指定できないため、ファイル共有と併設する。
+const postText=document.querySelector('link[rel="canonical"]').href+'\n#コレワカル';
+$('post-text').textContent=postText;
+$('post-x').href='https://x.com/intent/post?text='+encodeURIComponent(postText);
+function prepareShare(){
+  const button=$('share-video'),help=$('share-help');
+  const current=film;
+  const manual=()=>{
+    button.hidden=true;
+    help.textContent=msg('attachX');
+  };
+  manual();
+  let data;
+  try{
+    const file=new File([film.blob],film.name,{type:film.blob.type});
+    data={files:[file],text:postText};
+    if(!navigator.share||!navigator.canShare?.({files:data.files})||!navigator.canShare(data))return;
+  }catch{return}
+  button.hidden=false;
+  button.disabled=false;
+  help.textContent=msg('chooseX');
+  button.onclick=async()=>{
+    if(film!==current||button.disabled)return;
+    button.disabled=true;
+    $('player').pause();
+    try{
+      await navigator.share(data);
+    }catch(error){
+      if(film===current&&error?.name!=='AbortError')manual();
+    }finally{
+      if(film===current)button.disabled=false;
+    }
+  };
+}
+
 /* ---- はじまり ---- */
 document.addEventListener('localechange',()=>{
   muteLook();homeText();info();
   if(!customQ)$('q').value=M.q=msg('defaultQ');
-  $('msg').textContent='';
-  drop();
+  $('msg').textContent=film?msg('complete'):'';
+  if(film)prepareShare();
 });
 let resizeFrame=0;
 function resize(){
