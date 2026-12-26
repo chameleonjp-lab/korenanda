@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>コレナンダ</title>
+<meta name="claude:search" content="コレナンダは、ばらばらに回るマス目が30回でそろい、絵が少しずつ見えてくるクイズ。1回5問で、何の絵かを4つの似た答えから選ぶ。早く、少ない回数で当てるほど点が高い。間違えても当たるまで答えられる。自分の画像と答えを入れて問題を作り、動画としてダウンロードすることもできる。お題は150問。黒い画面に赤と黄のボタン、大きな絵が一枚。画像当てクイズ、モザイククイズ、アハ体験、image reveal quiz、tile rotation puzzle。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main>
+<button id="mute" class="back" aria-label="音" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z"/><path class="yes" d="M15.5 9.2a4 4 0 0 1 0 5.6M18.2 6.5a8 8 0 0 1 0 11"/><path class="no" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+
+<section id="home">
+  <h1 role="img" aria-label="コレナンダ"><span>コ</span><span>レ</span><span>ナ</span><span>ン</span><span>ダ</span></h1>
+  <p>回るマスが少しずつそろいます。何の絵か、分かりますか？</p>
+  <div id="home-slot"></div>
+  <div class="doors">
+    <button class="red" id="go-game"><b>クイズで遊ぶ</b><span>全5問。当たるまで答えられる</span></button>
+    <button class="yellow" id="go-make"><b>自分でつくる</b><span>好きな画像で作って、動画で保存</span></button>
+  </div>
+  <p id="best"></p>
+</section>
+
+<section id="game" hidden>
+  <div class="bar"><button class="back" data-home>トップへ</button></div>
+  <div id="play">
+    <div id="qbar"><span id="qno"></span><span id="now"></span></div>
+    <div id="game-slot"></div>
+    <div id="ans" role="group" aria-label="答えを選ぶ"></div>
+    <div id="after"><p id="say" role="status"></p></div>
+  </div>
+  <div id="empty" class="panel" hidden>
+    <h2>画像を入れると遊べます</h2>
+    <p id="have"></p>
+    <button id="empty-go" class="red big">画像を入れる</button>
+  </div>
+  <div id="result" hidden>
+    <h2 style="text-align:center">結果</h2>
+    <p id="total"></p>
+    <p id="detail"></p>
+    <ol id="score"></ol>
+    <button id="again" class="red big">もう一度遊ぶ</button>
+  </div>
+</section>
+
+<section id="make" hidden>
+  <div class="bar"><button class="back" data-home>トップへ</button><h2>自分でつくる</h2></div>
+  <div class="two">
+    <div id="stage">
+      <div id="make-slot"></div>
+      <div id="turns">
+        <button id="left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v5h5M5.5 9a8 8 0 1 1-1 6"/></svg>左へ</button>
+        <button id="mix">ばらばらに</button>
+        <button id="right">右へ<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4v5h-5M18.5 9a8 8 0 1 0 1 6"/></svg></button>
+      </div>
+      <div id="sub">
+        <button id="auto">自動で最後まで</button><button id="undo">1回もどす</button><button id="reset">最初から</button><button id="shuffle">混ぜ直す</button>
+      </div>
+      <button id="movie" class="red big">動画をつくる</button>
+      <p id="msg" role="status"></p>
+      <div id="film" class="panel" hidden>
+        <video id="player" controls playsinline></video>
+        <button id="download" class="red big">動画をダウンロード</button>
+      </div>
+    </div>
+    <aside class="panel" aria-label="問題の設定">
+      <div><div class="lab">画像</div>
+        <label class="up fill" id="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 15v4a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-4"/></svg><span id="uptext">画像を選ぶ</span><input type="file" id="file" accept="image/*"></label>
+        <p class="note">画像は外に送られません。</p>
+      </div>
+      <fieldset><legend>問題と答え</legend>
+        <div class="txt">
+          <label>問題文<input type="text" id="q" maxlength="30"></label>
+          <label>正解<input type="text" id="a" maxlength="16"></label>
+          <label>ちがう答え1<input type="text" id="w1" maxlength="16"></label>
+          <label>ちがう答え2<input type="text" id="w2" maxlength="16"></label>
+          <label>ちがう答え3<input type="text" id="w3" maxlength="16"></label>
+        </div>
+        <p class="note">答えの並び順は、動画を作るときに混ぜます。</p>
+      </fieldset>
+      <fieldset><legend>動画の形</legend>
+        <div class="seg">
+          <label><input type="radio" name="shape" id="shape-quiz" value="quiz">クイズつき（縦長）</label>
+          <label><input type="radio" name="shape" id="shape-plain" value="plain">絵だけ</label>
+        </div>
+      </fieldset>
+      <fieldset><legend>マスの動き</legend>
+        <div class="seg">
+          <label><input type="radio" name="mode" id="mode-spin" value="spin">その場で回る</label>
+          <label><input type="radio" name="mode" id="mode-move" value="move">回って場所も動く</label>
+        </div>
+      </fieldset>
+      <fieldset id="moveset" hidden><legend>場所の動き方</legend>
+        <div class="seg">
+          <label><input type="radio" name="move" id="move-swap" value="swap">となりと入れ替え</label>
+          <label><input type="radio" name="move" id="move-slide" value="slide">列ごとにずらす</label>
+        </div>
+      </fieldset>
+      <fieldset><legend>そろい方</legend>
+        <div class="seg">
+          <label><input type="radio" name="reveal" id="reveal-slow" value="slow">少しずつ</label>
+          <label><input type="radio" name="reveal" id="reveal-last" value="last">最後に一気に</label>
+        </div>
+      </fieldset>
+      <div><label class="lab" for="cols"><span>細かさ</span><span id="colsv"></span></label><input type="range" id="cols" min="4" max="60"></div>
+      <div><label class="lab" for="steps"><span>そろうまでの回数</span><span id="stepsv"></span></label><input type="range" id="steps" min="3" max="30"></div>
+      <div><label class="lab" for="speed"><span>1回の長さ</span><span id="speedv"></span></label><input type="range" id="speed" min="0.2" max="3" step="0.1"></div>
+      <div><label class="lab" for="soft"><span>ふちのぼかし</span><span id="softv"></span></label><input type="range" id="soft" min="0" max="100" step="5"></div>
+      <button class="fill" id="png">今の絵を画像で保存</button>
+    </aside>
+  </div>
+</section>
+
+<section id="images" hidden>
+  <div class="bar"><button class="back" data-home>トップへ</button><h2>お題と画像の準備</h2></div>
+  <div class="panel">
+    <div>
+      <p id="ready"></p>
+      <p class="note">ここで入れた画像は、この端末のゲームだけに出ます。ファイル名の先頭を番号（例: 51.png）にしておくと、まとめて入れられます。</p>
+    </div>
+    <label class="up red"><span>番号つきの画像をまとめて入れる</span><input type="file" id="many" accept="image/*" multiple></label>
+    <button id="copy" class="fill">お題をコピー</button>
+    <p id="imsg" role="status"></p>
+    <div id="list"></div>
+  </div>
+</section>
+
+<div id="view">
+  <div id="wrap"><canvas id="board" role="img" aria-label="マス目に分かれた絵"></canvas></div>
+  <div id="prog"><div id="pips" aria-hidden="true"></div><span id="count"></span></div>
+</div>
+</main>
+
+<script src="js/vendor/mp4-muxer.js"></script>
+<script src="data/quiz.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/video.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
