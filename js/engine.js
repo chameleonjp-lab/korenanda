@@ -36,14 +36,18 @@ function swapStep(prev,act){
   }
   return m;
 }
-function slideStep(row,act){
-  const m=[],max=Math.max(1,Math.min(3,(row?C:R)>>1));
+function slideStep(row,act,far){
+  const m=[],len=row?C:R,max=Math.max(1,far?Math.round(len*far):Math.min(3,len>>1));
   const sh=Array.from({length:row?R:C},(_,l)=>act(l)?(1+rnd(max))*(rnd(2)?1:-1):0);
   for(let i=0;i<C*R;i++){const x=i%C,y=i/C|0,d=sh[row?y:x];m[i]=row?[y*C+mod(x+d,C),d,0]:[mod(y+d,R)*C+x,0,d]}
   return m;
 }
 /* 何回目でおさまるかを、かたまりごとに均等に割りふる。必ず最後の回まで残るものがある */
 function share(count,f){const o=shuf(Array.from({length:count},(_,i)=>i)),r=[];o.forEach((u,i)=>r[u]=clamp(Math.ceil(f((i+1)/count)*S.steps-1e-9),1,S.steps));return r}
+/* 「最後に一気に」で、k回目に列をずらす幅(絵の幅に対する割合)。
+   並びは完成からさかのぼって作る。いつも小さくずらすと、マスが元の場所の近くに残り、始めから形が見えてしまう。
+   そこで中ほどで大きくずらして形を消し、終わりへ向けて幅を小さくして、形が少しずつ出るようにする */
+const farOf=k=>{const t=k/S.steps,mix=(a,b,p,q)=>a+(b-a)*clamp((t-p)/(q-p),0,1);return t<.72?mix(.07,.3,.3,.45):mix(.3,.065,.72,1-1/S.steps)};
 function scramble(){
   grid();const n=C*R,slow=S.reveal==='slow',move=S.mode==='move',slide=move&&S.move==='slide';
   let done=Array(n).fill(S.steps),lines=null;
@@ -56,7 +60,7 @@ function scramble(){
   const pos=Array.from({length:n},(_,i)=>i),moves=[];
   if(move){let prev=null;const o=rnd(2);
     for(let k=S.steps-1;k>=0;k--){
-      const row=(k+o)%2===0,back=slide?slideStep(row,l=>!lines||lines[row?1:0][l]>k):swapStep(prev,i=>done[i]>k);prev=back;
+      const row=(k+o)%2===0,back=slide?slideStep(row,l=>!lines||lines[row?1:0][l]>k,slow?0:farOf(k)):swapStep(prev,i=>done[i]>k);prev=back;
       const step=Array(n);for(let i=0;i<n;i++){const[to,dx,dy]=back[pos[i]];step[i]=[-dx,-dy];pos[i]=to}
       moves[k]=step;
     }
@@ -103,9 +107,10 @@ function cut(s){
   const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
   const W=s*C,H=s*R,[img,g]=make(W,H),p=picture(),k=Math.max(W/p.width,H/p.height);
   g.imageSmoothingQuality='high';g.drawImage(p,(W-p.width*k)/2,(H-p.height*k)/2,p.width*k,p.height*k);
-  /* 下地: 小さく縮めてから広げると、色だけが残ってぼける */
-  const long=Math.max(W,H);let small=img;
-  for(let n=long/2;n>24;n/=2){const[c,q]=make(Math.max(2,Math.round(W*n/long)),Math.max(2,Math.round(H*n/long)));q.imageSmoothingQuality='high';q.drawImage(small,0,0,c.width,c.height);small=c}
+  /* 下地: 小さく縮めてから広げると、色だけが残ってぼける。
+     「最後に一気に」では1点まで縮めて1色にする(すき間から、元の色の場所が見えてしまうため) */
+  const long=Math.max(W,H),flat=S.reveal==='last',least=flat?1:2;let small=img;
+  for(let n=long/2;flat?small.width>1||small.height>1:n>24;n/=2){const[c,q]=make(Math.max(least,Math.round(W*n/long)),Math.max(least,Math.round(H*n/long)));q.imageSmoothingQuality='high';q.drawImage(small,0,0,c.width,c.height);small=c}
   const[back,b]=make(W,H);b.imageSmoothingQuality='high';b.drawImage(small,0,0,back.width,back.height);
   /* マスは枠より広めに切り出し、外側へ向けて透明にする。となりと重なって色が混ざる */
   const f=S.soft/100,out=.03+.3*f,core=.5-.36*f,h=Math.ceil(s*(.5+out)),t=2*h,pad=h;
