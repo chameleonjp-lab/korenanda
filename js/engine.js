@@ -96,8 +96,13 @@ function nextFrame(dir,k,f){
 function size(){
   const wrap=$('wrap'),st=getComputedStyle(wrap),room=wrap.clientWidth-parseFloat(st.paddingLeft)*2;
   if(room<=0||!plan)return;
-  const share=innerWidth<880?{home:.4,game:.42,make:.5}:{home:.5,game:.56,make:.6},maxH=Math.max(220,Math.min(innerHeight*share[scr],scr==='game'&&innerWidth>=880?innerHeight-450:1e4)); /* パソコンのクイズでは答えの下の文まで1画面に入れる */
-  const cw=Math.max(4,Math.min(room/C,maxH/R)),dpr=Math.min(run?sharp:2,devicePixelRatio||1);
+  const vh=Math.min(innerHeight,window.visualViewport?.height||innerHeight);
+  const wide=matchMedia('(min-width: 880px), (min-width: 560px) and (max-height: 540px) and (orientation: landscape)').matches;
+  // Scale the display separately from tile resolution, even below 240 CSS px.
+  let maxH=vh*.55;
+  if(scr==='game')maxH=wide?vh-154:Math.min(vh*.5,vh-316);
+  if(scr==='home')maxH=wide&&vh<=540?vh*.56:Math.min(vh*.5,vh-(innerWidth<880?355:320));
+  const cw=Math.min(room/C,Math.max(135,maxH)/R),dpr=Math.min(run?sharp:2,devicePixelRatio||1);
   cell=Math.max(4,Math.round(cw*dpr));board.width=cell*C;board.height=cell*R;
   board.style.width=cw*C+'px';board.style.height='auto';
   src=cut(cell);draw();
@@ -202,9 +207,9 @@ const draw=()=>run?paint(ctx,src,cell,run.T,run.from,run.to,run.w):paint(ctx,src
 
 function info(){
   const left=S.steps-at,end=left===0;
-  $('count').textContent=end?`${S.steps}回で完成`:`あと${left}回`;
+  $('count').textContent=I18n.t(end?'done':'left',end?S.steps:left);
   $('pips').style.gap=S.steps>15?'2px':'';$('pips').innerHTML=Array.from({length:S.steps},(_,i)=>`<i class="${end?'end':i<at?'on':''}"></i>`).join('');
-  board.setAttribute('aria-label',end?'完成した絵':`マス目に分かれた絵。あと${left}回で完成`);
+  board.setAttribute('aria-label',I18n.t('board')+' · '+$('count').textContent);
   tell(left,end); /* 画面ごとの表示は app.js */
 }
 function stop(){run=null;queue=[]}
