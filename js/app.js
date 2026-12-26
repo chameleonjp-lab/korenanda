@@ -151,13 +151,13 @@ function finish(){
 $('empty-go').onclick=$('again').onclick=()=>{visit++;newGame()};
 
 /* ---- 自分でつくる ---- */
-const M={...quizLook,shape:'quiz',q:msg('defaultQ'),a:'',w1:'',w2:'',w3:''};
-let customQ=false,mine=null,film=null,ready=null;
+const M={...quizLook,q:'',a:'',w1:'',w2:'',w3:''};
+let mine=null,film=null,ready=null;
 try{const o=JSON.parse(store('')||'{}');if((o.v||0)<2){delete o.cols;delete o.speed}if((o.v||0)<3)delete o.mode;if((o.v||0)<4&&o.pic!=='mine')for(const k of['a','w1','w2','w3'])delete o[k]; /* 前の版の見本の答えは消す */
-  customQ=o.v>=5?!!o.customQ:typeof o.q==='string'&&o.q!==MESSAGES.ja.defaultQ;
-  if(!customQ)delete o.q;
+  // 旧版で自動入力された問題文は、未入力の見本として扱う。
+  if((o.v===5&&!o.customQ)||((o.v||0)<5&&o.q===MESSAGES.ja.defaultQ))delete o.q;
   for(const k in M)if(typeof o[k]===typeof M[k])M[k]=o[k]}catch{}
-const keep=()=>store('',JSON.stringify({...M,customQ,v:5}));
+const keep=()=>store('',JSON.stringify({...M,v:6}));
 const words=['a','w1','w2','w3'];
 function openMake(){
   S=M;
@@ -184,9 +184,9 @@ function labels(){
 function drop(){if(!film)return;$('share-video').onclick=null;URL.revokeObjectURL(film.url);film=null;$('player').removeAttribute('src');$('film').hidden=true;$('msg').textContent=''}
 function apply(){keep();drop();restart(true);labels()}
 for(const n of['mode','move','reveal'])for(const r of document.getElementsByName(n)){r.checked=r.value===M[n];r.onchange=()=>{M[n]=r.value;apply()}}
-for(const r of document.getElementsByName('shape')){r.checked=r.value===M.shape;r.onchange=()=>{M.shape=r.value;keep();drop()}}
 for(const n of['cols','steps','speed','soft']){const r=$(n);M[n]=clamp(M[n],+r.min,+r.max);r.value=M[n];r.oninput=()=>{M[n]=+r.value;if(n==='cols'||n==='steps')return apply();keep();drop();labels();if(n==='soft')size()}}
-for(const n of['q',...words]){$(n).value=M[n];$(n).oninput=()=>{if(n==='q')customQ=true;M[n]=$(n).value;keep();drop()}}
+$('q').placeholder=msg('defaultQ');
+for(const n of['q',...words]){$(n).value=M[n];$(n).oninput=()=>{M[n]=$(n).value;keep();drop()}}
 const upText=()=>{$('uptext').textContent=msg(mine?'change':'upload')};
 async function load(f){
   if(!f)return;if(busy){$('msg').textContent=msg('wait');return}
@@ -210,38 +210,105 @@ const even=v=>v-v%2;
 const newCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
 $('png').onclick=()=>{if(run||busy)return;if(!mine){$('msg').textContent=msg('needFile');return}const s=even(Math.floor(1600/Math.max(C,R))),[c,g]=newCanvas(s*C,s*R);paint(g,cut(s),s,at,at,at);c.toBlob(b=>{$('msg').textContent=save(b,`mosaic-${at}.png`)},'image/png')};
 
-/* 縦長のクイズ動画の1コマ。上から、問題文・絵・残り回数・4つの答え */
+/* 動画の文字は書き出す前に一度だけ折り返しと大きさを決める。 */
 const FONT='"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif';
-function fit(g,text,size,width){for(;size>=16;size-=2){g.font=`900 ${size}px ${FONT}`;if(g.measureText(text).width<=width)break}}
-function card(g,pc,T,reveal,list){
-  const W=1080,H=1920,many=list.length>1;
-  g.setTransform(1,0,0,1,0,0);g.fillStyle='#0f0e0c';g.fillRect(0,0,W,H);g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle='#ffd60a';fit(g,M.q,84,W-120);g.fillText(M.q,W/2,220,W-120);
-  const top=330,room=many?960:1200,y=top+(room-pc.height)/2;
-  g.fillStyle='#23211c';g.beginPath();g.roundRect((W-pc.width)/2-20,y-20,pc.width+40,pc.height+40,28);g.fill();g.drawImage(pc,(W-pc.width)/2,y);
-  const by=top+room+50,n=M.steps,gap=8,w=(960-gap*(n-1))/n;
-  for(let i=0;i<n;i++){g.fillStyle='#4a463b';g.beginPath();g.roundRect(60+i*(w+gap),by,w,18,9);g.fill();const p=clamp(T-i,0,1);if(p>0){g.fillStyle=T>=n?'#d8101c':'#ffd60a';g.beginPath();g.roundRect(60+i*(w+gap),by,Math.max(6,w*p),18,Math.min(9,w*p/2));g.fill()}}
-  if(many)list.forEach((t,i)=>{const bw=470,bh=150,x=60+(i%2)*490,yy=by+60+(i>>1)*170,ok=t===M.a.trim();
-    g.fillStyle='#ffd60a';g.beginPath();g.roundRect(x,yy,bw,bh,28);g.fill();if(reveal){g.globalAlpha=reveal;g.fillStyle=ok?'#d8101c':'#35322a';g.beginPath();g.roundRect(x,yy,bw,bh,28);g.fill();g.globalAlpha=1}
-    g.fillStyle=reveal>.5?'#fff':'#14120d';g.textAlign='left';g.font=`900 44px ${FONT}`;g.fillText('ABCD'[i],x+30,yy+bh/2);g.textAlign='center';fit(g,t,54,bw-130);g.fillText(t,x+bw/2+30,yy+bh/2,bw-130);g.globalAlpha=1});
-  else if(M.a.trim()){g.globalAlpha=reveal;const t=msg('a')+' · '+M.a.trim();g.fillStyle='#ffd60a';fit(g,t,76,W-120);g.fillText(t,W/2,by+150,W-120);g.globalAlpha=1}
+function caption(g,text,width,height,max){
+  const chars=Intl.Segmenter?Array.from(new Intl.Segmenter().segment(text),s=>s.segment):[...text];
+  g.font=`900 ${max}px ${FONT}`;
+  const oneLine=Math.floor(max*width/g.measureText(text).width);
+  if(oneLine>=max*.75)max=Math.min(max,oneLine);
+  for(let size=max;size>=16;size-=2){
+    g.font=`900 ${size}px ${FONT}`;
+    const total=g.measureText(text).width;
+    const limit=Math.min(width,total/Math.max(1,Math.ceil(total/width))+size);
+    const lines=[];
+    let line='';
+    for(const ch of chars){
+      if(line&&g.measureText(line+ch).width>limit){
+        const space=line.lastIndexOf(' ');
+        const split=space>line.length/2?space+1:line.length;
+        lines.push(line.slice(0,split).trim());
+        line=line.slice(split);
+      }
+      line+=ch;
+    }
+    lines.push(line.trim());
+    const dy=size*1.2,font=g.font;
+    if(lines.length*dy<=height||size<=17)return (x,y)=>{
+      g.font=font;
+      lines.forEach((t,i)=>g.fillText(t,x,y+(i-(lines.length-1)/2)*dy,width));
+    };
+  }
+}
+/* 絵の下に問題と選択肢を置く。同じ動画では正解を出すまで位置を変えない。 */
+function quizCard(g,pc,question,right,list){
+  const n=M.steps,gap=8,w=(960-gap*(n-1))/n;
+  const by=list.length>2?1110:1200;
+  const y=(by-pc.height)/2+24;
+  const prompt=caption(g,question,960,184,76);
+  const answer=list.length===1?caption(g,msg('a')+' · '+right,920,148,66):null;
+  const choices=answer?[]:list.map((word,i)=>({
+    x:list.length===3&&i===2?305:60+(i%2)*490,
+    y:by+270+Math.floor(i/2)*184,
+    correct:word===right,draw:caption(g,word,350,142,54)
+  }));
+  function box(x,y,width,height,r,color){
+    g.fillStyle=color;g.beginPath();g.roundRect(x,y,width,height,r);g.fill();
+  }
+  g.textAlign='center';g.textBaseline='middle';
+  return (T,reveal)=>{
+    g.fillStyle='#0f0e0c';g.fillRect(0,0,1080,1920);
+    box((1080-pc.width)/2-20,y-20,pc.width+40,pc.height+40,28,'#23211c');
+    g.drawImage(pc,(1080-pc.width)/2,y);
+    for(let i=0;i<n;i++){
+      const x=60+i*(w+gap),p=clamp(T-i,0,1);
+      box(x,by,w,18,9,'#4a463b');
+      if(p>0)box(x,by,Math.max(6,w*p),18,9,T>=n?'#d8101c':'#ffd60a');
+    }
+    g.fillStyle='#ffd60a';prompt(540,by+144);
+    if(answer){
+      g.globalAlpha=reveal;answer(540,by+354);g.globalAlpha=1;
+      return;
+    }
+    choices.forEach(({x,y,correct,draw},i)=>{
+      box(x,y,470,164,28,'#ffd60a');
+      if(reveal){
+        g.globalAlpha=reveal;
+        box(x,y,470,164,28,correct?'#d8101c':'#35322a');
+        g.globalAlpha=1;
+      }
+      g.fillStyle=reveal>.5?'#fff':'#14120d';
+      g.font=`900 44px ${FONT}`;g.fillText('ABCD'[i],x+48,y+82);
+      draw(x+276,y+82);
+    });
+  };
 }
 $('movie').onclick=async()=>{
   if(busy)return;
   if(!mine){$('msg').textContent=msg('needFile');$('file').focus();return}
   const right=M.a.trim(),others=[...new Set(['w1','w2','w3'].map(k=>M[k].trim()).filter(t=>t&&t!==right))];
-  if(M.shape==='quiz'&&!right){$('msg').textContent=msg('needA');$('a').focus();return}
+  const question=M.q.trim();
+  if(!right&&(question||others.length)){$('msg').textContent=msg('needA');$('a').focus();return}
   const AC=window.AudioContext||window.webkitAudioContext;let live=null;
   try{if(type&&AC)live=new AC()}catch{} /* 録画で音を付ける端末では、ボタンを押したこの時に用意する */
   live?.resume().catch(()=>{});
   if(run){stop();at=0;size()}drop();busy=true;cancel=false;info();$('msg').textContent=msg('preparing');
   try{
-    fill();const quiz=M.shape==='quiz',list=quiz&&others.length?shuf([right,...others]):[],room=list.length>1?920:1160;
-    const s=quiz?even(Math.floor(Math.min(960/C,room/R))):even(Math.floor(1080/Math.max(C,R)));
-    const[pc,pg]=newCanvas(Math.max(2,s)*C,Math.max(2,s)*R),kit=cut(Math.max(2,s)),[c,g]=quiz?newCanvas(1080,1920):[pc,pg];
-    if(quiz)await Promise.race([document.fonts.load(`900 60px "Zen Maru Gothic"`,M.q+right+others.join('')+msg('a')+'ABCD'),new Promise(r=>setTimeout(r,4000))]).catch(()=>{});
+    fill();
+    const list=right?shuf([right,...others]):[];
+    const room=list.length>2?960:1060;
+    const s=even(Math.floor(right?Math.min(960/C,room/R):1080/Math.max(C,R)));
+    const [pc,pg]=newCanvas(s*C,s*R),kit=cut(s);
+    const [c,g]=right?newCanvas(1080,1920):[pc,pg];
+    let drawQuiz;
+    if(right){
+      const prompt=question||msg('defaultQ');
+      const text=prompt+list.join('')+msg('a')+'ABCD';
+      await Promise.race([document.fonts.load(`900 60px "Zen Maru Gothic"`,text),new Promise(r=>setTimeout(r,4000))]).catch(()=>{});
+      drawQuiz=quizCard(g,pc,prompt,right,list);
+    }
     const head=1,endT=head+endOf(M.steps)*M.speed,secs=endT+Sound.FANFARE; /* 完成した絵を写したまま、ファンファーレ3秒 */
-    const shot=t=>{if(cancel)throw new Error('cancel');const T=Math.max(0,(t-head)/M.speed);paint(pg,kit,Math.max(2,s),T,0,M.steps);if(quiz)card(g,pc,T,clamp((t-endT-.7)/.35,0,1),list)};
+    const shot=t=>{if(cancel)throw new Error('cancel');const T=Math.max(0,(t-head)/M.speed);paint(pg,kit,s,T,0,M.steps);drawQuiz?.(T,clamp((t-endT-.7)/.35,0,1))};
     const say=p=>{if(!cancel)$('msg').textContent=msg('making',Math.min(99,Math.round(p*100)))};
     const sound=await Sound.forVideo({head,steps:M.steps,speed:M.speed,end:endT,secs}).catch(()=>null);
     if(cancel||!sound)throw new Error('audio');
@@ -300,7 +367,7 @@ function prepareShare(){
 /* ---- はじまり ---- */
 document.addEventListener('localechange',()=>{
   muteLook();homeText();info();
-  if(!customQ)$('q').value=M.q=msg('defaultQ');
+  $('q').placeholder=msg('defaultQ');
   $('msg').textContent=film?msg('complete'):'';
   if(film)prepareShare();
 });
