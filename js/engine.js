@@ -92,7 +92,7 @@ function nextFrame(dir,k,f){
 function size(){
   const wrap=$('wrap'),st=getComputedStyle(wrap),room=wrap.clientWidth-parseFloat(st.paddingLeft)*2;
   if(room<=0||!plan)return;
-  const share=innerWidth<880?{home:.4,game:.42,make:.5}:{home:.5,game:.56,make:.6},maxH=Math.max(220,Math.min(innerHeight*share[scr],scr==='game'&&innerWidth>=880?innerHeight-450:1e4)); /* パソコンのクイズでは「次の問題」まで1画面に入れる */
+  const share=innerWidth<880?{home:.4,game:.42,make:.5}:{home:.5,game:.56,make:.6},maxH=Math.max(220,Math.min(innerHeight*share[scr],scr==='game'&&innerWidth>=880?innerHeight-450:1e4)); /* パソコンのクイズでは答えの下の文まで1画面に入れる */
   const cw=Math.max(4,Math.min(room/C,maxH/R)),dpr=Math.min(run?sharp:2,devicePixelRatio||1);
   cell=Math.max(4,Math.round(cw*dpr));board.width=cell*C;board.height=cell*R;
   board.style.width=cw*C+'px';board.style.height='auto';
