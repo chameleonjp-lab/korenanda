@@ -19,6 +19,7 @@ const thumb=(img,w=160,h=120)=>{const c=document.createElement('canvas');c.width
 /* クイズ全問の動き方。トップの「？」の札と、「自分でつくる」の最初の設定も同じ */
 const quizLook={mode:'move',move:'slide',reveal:'last',cols:60,steps:30,speed:.4,soft:50};
 let visit=0,cancel=false,playRequested=false;
+const usedPictures=new Set();
 const names=['home','game','make'];
 const go=n=>{if((location.hash.slice(1)||'home')===n)show();else location.hash=n==='home'?'':n};
 function show(){
@@ -41,12 +42,47 @@ addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.closest
 function tell(left,end){if(scr==='make')makeInfo(left,end);else if(scr==='game')gameInfo(left)}
 window.tell=tell;
 
+/* ---- トップに出るたびに、端末に残った古いファイルを最新のものへ置きかえる ----
+   ブラウザの控え(キャッシュ)をサーバーと突き合わせ、中身が変わっていたら開き直す。
+   変わっていない物は落とし直さない。最高点や設定(localStorage)には触らない。通信できない時は今のまま遊べる */
+const freshen=(()=>{
+  if(!/^https?:$/.test(location.protocol))return async()=>{};
+  const page=location.href.split('#')[0],folder=new URL('.',page).href,known=new Map();
+  let changed=false,checking=null;
+  const read=async(url,cache)=>{
+    const r=await fetch(url,{cache});if(!r.ok)throw new Error(r.status);
+    const d=new Uint8Array(await r.arrayBuffer());let h=0;for(const v of d)h=Math.imul(h,31)+v|0;return d.length+':'+h;
+  };
+  /* 今使っているファイルの中身を覚えておく */
+  const files=(async()=>{
+    if(document.readyState!=='complete')await new Promise(ok=>addEventListener('load',ok,{once:true}));
+    const list=[page,...[...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e=>e.src||e.href).filter(u=>u.startsWith(folder))];
+    await Promise.all(list.map(async u=>{try{known.set(u,await read(u,'force-cache'))}catch{}}));return list;
+  })();
+  async function check(){
+    const list=await files,pics=[...usedPictures].map(u=>new URL(u,folder).href);usedPictures.clear();
+    await Promise.all([...list,...pics].map(async u=>{try{
+      const before=known.get(u)??await read(u,'force-cache');
+      if(await read(u,'no-cache')!==before)changed=true;
+    }catch{}}));
+  }
+  /* 作った動画や入力した文が消えるときは、開き直さない */
+  const working=()=>film||[...document.querySelectorAll('#make input[type=text]')].some(e=>e.value);
+  return async()=>{
+    await(checking??=check().finally(()=>{checking=null}));
+    if(!changed||scr!=='home'||working())return;
+    try{const k=KEY+'-reload',t=+sessionStorage.getItem(k);if(Date.now()-t<6e4)return;sessionStorage.setItem(k,Date.now())}catch{return} /* 開き直しをくり返さない */
+    location.reload();
+  };
+})();
+addEventListener('pageshow',e=>{if(e.persisted&&scr==='home')freshen()});
+
 /* ---- トップ: 「？」の札がくり返し動く ---- */
 function homeText(){
   const best=+store('-best2')||0;$('best').textContent=best?msg('best',best):'';$('best').hidden=!best;
 }
 function openHome(){
-  homeText();
+  homeText();freshen();
   const me=visit;
   const loop=()=>{if(me!==visit)return;pict=blank;S={...quizLook};restart(true);fill();
     start({from:0,to:S.steps,T:-1/S.speed,auto:true,then:()=>setTimeout(loop,1800)})};
@@ -117,7 +153,7 @@ function nextQuestion(){
   for(let q;q=G.pool.shift();){
     const a=shuf(q.words.filter(w=>!G.used.has(w))).sort((x,y)=>G.shown.indexOf(x)-G.shown.indexOf(y))[0];
     if(!a)continue;
-    G.used.add(a);
+    G.used.add(a);usedPictures.add(PICTURES.get(a));
     return {no:q.no,a,words:q.words,img:PICTURES.get(a)};
   }
 }
