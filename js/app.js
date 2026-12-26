@@ -106,21 +106,34 @@ function newGame(manual=playRequested){
   $('qno').textContent=msg('loading');$('view').style.visibility='hidden';
   let seen=[];try{seen=JSON.parse(store('-seen')||'[]')}catch{}
   if(!Array.isArray(seen))seen=[];
+  let shown=[];try{shown=JSON.parse(store('-shown')||'[]')}catch{}
+  if(!Array.isArray(shown))shown=[];
   const pool=shuf(QUIZ.slice()).sort((a,b)=>seen.indexOf(a.no)-seen.indexOf(b.no)); /* 最近出た問題は後ろへ */
-  G={pool,seen,i:0,res:[],q:null,done:true,manual};ask();
+  G={pool,seen,shown,used:new Set(),next:null,i:0,res:[],q:null,done:true,manual};ask();
+}
+/* 次の問題を出し、4つの選択肢のどれを正解にするか決める。
+   しばらく見ていない絵を先に選び、1回の5問の中では同じ絵を2度使わない */
+function nextQuestion(){
+  for(let q;q=G.pool.shift();){
+    const a=shuf(q.words.filter(w=>!G.used.has(w))).sort((x,y)=>G.shown.indexOf(x)-G.shown.indexOf(y))[0];
+    if(!a)continue;
+    G.used.add(a);
+    return {no:q.no,a,words:q.words,img:PICTURES.get(a)};
+  }
 }
 async function ask(){
   const me=visit;let img=null,q;
-  while(me===visit&&!img&&(q=G.pool.shift()))try{img=toCanvas(await openImage(q.img))}catch{} /* 開けない画像は飛ばす */
+  while(me===visit&&!img&&(q=G.next||nextQuestion())){G.next=null;try{img=toCanvas(await openImage(q.img))}catch{}} /* 開けない画像は飛ばす */
   if(me!==visit)return;
   if(!img){
     Sound.bgm(null);$('play').hidden=true;$('empty').hidden=false;
     return;
   }
   G.seen=[...G.seen.filter(n=>n!==q.no),q.no].slice(-Math.floor(QUIZ.length*.9));store('-seen',JSON.stringify(G.seen));
+  G.shown=[...G.shown.filter(n=>n!==q.a),q.a];store('-shown',JSON.stringify(G.shown));
   Object.assign(G,{q,img,done:false,miss:[],time:0});pict=img;S={...quizLook};
   $('qno').textContent=msg('question',G.i+1,ROUND);$('say').textContent=G.i?'':msg('prompt');$('view').style.visibility='';
-  $('ans').replaceChildren(...shuf([q.a,...q.w]).map((word,i)=>{
+  $('ans').replaceChildren(...shuf(q.words.slice()).map((word,i)=>{
     const b=node('button',translate(word));
     if(word===q.a)G.correctButton=b;
     b.dataset.number=i+1;
@@ -130,7 +143,7 @@ async function ask(){
   }));
   restart(true);fill();heard=0;Sound.bgm('quiz');Sound.duck(false);Sound.play('question');start({from:0,to:S.steps,T:-1/S.speed,auto:true,then:timeUp});clock();
   if(G.manual&&G.i===0)recordStart();
-  if(G.pool[0])new Image().src=G.pool[0].img; /* 次の絵を先に読み込み、待たせない */
+  if(G.i+1<ROUND&&(G.next=nextQuestion()))new Image().src=G.next.img; /* 次の絵を先に読み込み、待たせない */
 }
 /* 点数 = 速さの点 × 何回目で当てたか
    速さ: 動く前は100点。絵がそろう時に40点まで下がる。それまでに当たらなければ不正解で0点
