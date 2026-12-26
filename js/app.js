@@ -29,9 +29,8 @@ async function imageOf(q){
 }
 
 /* ---- 画面の切りかえ ---- */
-/* クイズ全問の動き方。「自分でつくる」の最初の設定も同じ */
+/* クイズ全問の動き方。トップの「？」の札と、「自分でつくる」の最初の設定も同じ */
 const quizLook={mode:'move',move:'slide',reveal:'last',cols:60,steps:30,speed:.4,soft:50};
-const homeLook={mode:'move',move:'swap',reveal:'slow',cols:20,steps:10,speed:1.1,soft:60};
 let visit=0,cancel=false;
 const names=['home','game','make','images'];
 const go=n=>{if((location.hash.slice(1)||'home')===n)show();else location.hash=n==='home'?'':n};
@@ -53,12 +52,11 @@ function tell(left,end){if(scr==='make')makeInfo(left,end);else if(scr==='game')
 window.tell=tell;
 
 /* ---- トップ: 「？」の札がくり返し動く ---- */
-let turnNo=0;
 function openHome(){
   const best=+store('-best2')||0;$('best').textContent=best?`これまでの最高は${best}点です。`:'';$('best').hidden=!best;
   const me=visit;
-  const loop=()=>{if(me!==visit)return;pict=blank;turnNo++;S={...homeLook,move:turnNo%2?'swap':'slide'};restart(true);fill();
-    start({from:0,to:S.steps,T:-.8,auto:true,then:()=>setTimeout(loop,1800)})};
+  const loop=()=>{if(me!==visit)return;pict=blank;S={...quizLook};restart(true);fill();
+    start({from:0,to:S.steps,T:-1/S.speed,auto:true,then:()=>setTimeout(loop,1800)})};
   loop();
 }
 
