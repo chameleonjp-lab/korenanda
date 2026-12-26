@@ -101,7 +101,10 @@ button:disabled{opacity:.45;cursor:default}
 #msg{font-size:15px;min-height:1.5em}
 #film{display:grid;gap:12px;justify-items:center}
 #film video{max-width:100%;max-height:60vh;border-radius:10px;background:#000}
-#film button{max-width:420px}
+#film button,#post-x{max-width:420px}
+#film .note{text-align:center;max-width:44ch;margin:0}
+#post-x{display:grid;place-items:center;min-height:48px;width:100%;text-align:center;padding:6px 12px;border-radius:12px;border:1px solid var(--line);color:white;font-weight:700;text-decoration:none}
+#post-text{white-space:pre-line;text-align:center;user-select:all;-webkit-user-select:all;font-size:14px;color:var(--sub)}
 /* 本物のファイル選択欄をボタン全体に重ねる。端末を選ばず、直接押せる */
 .up{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:6px 22px;border-radius:14px;font-weight:900;overflow:hidden;cursor:pointer}
 .up svg{width:24px;height:24px;flex:none;color:var(--yellow)}

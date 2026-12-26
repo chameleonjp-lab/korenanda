@@ -79,11 +79,14 @@ const MESSAGES = {
     "preparing": "Video wird vorbereitet…",
     "making": "Video wird erstellt · {0} %. Lass die Seite offen.",
     "complete": "Video mit Ton fertig.",
-    "silent": "Video fertig. Ton war nicht möglich.",
     "unavailable": "Video fehlgeschlagen. Versuche einen anderen Browser.",
     "saveError": "Speichern fehlgeschlagen. Versuch es erneut.",
     "browser": "Bei Problemen öffne die Seite in einem externen Browser.",
-    "connection": "Bilder konnten nicht geladen werden."
+    "connection": "Bilder konnten nicht geladen werden.",
+    "shareVideo": "Video teilen",
+    "chooseX": "Wähle X und prüfe Video und Text vor dem Posten.",
+    "attachX": "Speichere das Video, öffne den X-Editor und hänge die Datei an.",
+    "postX": "X-Editor öffnen"
   },
   "en": {
     "title": "Korenanda",
@@ -165,11 +168,14 @@ const MESSAGES = {
     "preparing": "Preparing video…",
     "making": "Making video · {0}%. Keep this page open.",
     "complete": "Video ready with sound.",
-    "silent": "Video ready. This device couldn’t add sound.",
     "unavailable": "Can’t make video. Try a standalone browser.",
     "saveError": "Couldn’t save. Try again.",
     "browser": "If saving fails, open in an external browser.",
-    "connection": "Couldn’t load the pictures."
+    "connection": "Couldn’t load the pictures.",
+    "shareVideo": "Share video",
+    "chooseX": "Choose X and check the video and text before posting.",
+    "attachX": "Save the video, open the X composer and attach the saved file.",
+    "postX": "Open X composer"
   },
   "es": {
     "title": "Korenanda",
@@ -251,11 +257,14 @@ const MESSAGES = {
     "preparing": "Preparando vídeo…",
     "making": "Creando vídeo · {0}%. Mantén abierta la página.",
     "complete": "Vídeo con sonido listo.",
-    "silent": "Vídeo listo. No se pudo añadir sonido.",
     "unavailable": "No se pudo crear el vídeo. Prueba en otro navegador.",
     "saveError": "Error al guardar. Inténtalo de nuevo.",
     "browser": "Si no se guarda, abre la página en un navegador externo.",
-    "connection": "No se pudieron cargar las imágenes."
+    "connection": "No se pudieron cargar las imágenes.",
+    "shareVideo": "Compartir vídeo",
+    "chooseX": "Elige X y revisa el vídeo y el texto antes de publicar.",
+    "attachX": "Guarda el vídeo, abre el editor de X y adjunta el archivo.",
+    "postX": "Abrir el editor de X"
   },
   "fr": {
     "title": "Korenanda",
@@ -337,11 +346,14 @@ const MESSAGES = {
     "preparing": "Préparation de la vidéo…",
     "making": "Création · {0} %. Gardez la page ouverte.",
     "complete": "Vidéo prête avec le son.",
-    "silent": "Vidéo prête. Impossible d’ajouter le son.",
     "unavailable": "Création impossible. Essayez un autre navigateur.",
     "saveError": "Échec de l’enregistrement. Réessayez.",
     "browser": "En cas d’échec, ouvrez la page dans un navigateur externe.",
-    "connection": "Impossible de charger les images."
+    "connection": "Impossible de charger les images.",
+    "shareVideo": "Partager la vidéo",
+    "chooseX": "Choisissez X et vérifiez la vidéo et le texte avant de publier.",
+    "attachX": "Enregistrez la vidéo, ouvrez le formulaire de X et joignez le fichier.",
+    "postX": "Ouvrir une publication sur X"
   },
   "id": {
     "title": "Korenanda",
@@ -423,11 +435,14 @@ const MESSAGES = {
     "preparing": "Menyiapkan video…",
     "making": "Membuat video · {0}%. Jangan tutup halaman.",
     "complete": "Video dengan suara siap.",
-    "silent": "Video siap. Suara gagal ditambahkan.",
     "unavailable": "Gagal membuat video. Coba peramban lain.",
     "saveError": "Gagal menyimpan. Coba lagi.",
     "browser": "Jika gagal menyimpan, buka di peramban eksternal.",
-    "connection": "Gambar gagal dimuat."
+    "connection": "Gambar gagal dimuat.",
+    "shareVideo": "Bagikan video",
+    "chooseX": "Pilih X dan periksa video serta teks sebelum mengirim.",
+    "attachX": "Simpan video, buka halaman posting X lalu lampirkan video tadi.",
+    "postX": "Buka halaman posting X"
   },
   "it": {
     "title": "Korenanda",
@@ -509,11 +524,14 @@ const MESSAGES = {
     "preparing": "Preparazione video…",
     "making": "Creazione video · {0}%. Lascia aperta la pagina.",
     "complete": "Video pronto con audio.",
-    "silent": "Video pronto. Impossibile aggiungere l’audio.",
     "unavailable": "Creazione non riuscita. Prova un altro browser.",
     "saveError": "Salvataggio non riuscito. Riprova.",
     "browser": "Se non riesci a salvare, apri in un browser esterno.",
-    "connection": "Impossibile caricare le immagini."
+    "connection": "Impossibile caricare le immagini.",
+    "shareVideo": "Condividi video",
+    "chooseX": "Scegli X e controlla il video e il testo prima di pubblicare.",
+    "attachX": "Salva il video, apri l’editor di X e allega il file.",
+    "postX": "Apri l’editor di X"
   },
   "ja": {
     "title": "コレナンダ",
@@ -595,11 +613,14 @@ const MESSAGES = {
     "preparing": "動画を作る準備をしています。",
     "making": "動画を作っています。{0}%。画面を開いたままにしてください。",
     "complete": "音つきの動画ができました。",
-    "silent": "動画ができました。この端末では音を付けられませんでした。",
     "unavailable": "動画を作れません。通常のブラウザでお試しください。",
     "saveError": "保存できませんでした。もう一度試してください。",
     "browser": "保存できない場合は外部ブラウザで開いてください。",
-    "connection": "画像を読み込めませんでした。"
+    "connection": "画像を読み込めませんでした。",
+    "shareVideo": "動画を共有",
+    "chooseX": "共有先でXを選んでください。投稿前に動画と本文を確認できます。",
+    "attachX": "動画を保存してからXの投稿画面を開き、保存した動画を添付してください。",
+    "postX": "Xの投稿画面を開く"
   },
   "ko": {
     "title": "이게 뭘까요?",
@@ -681,11 +702,14 @@ const MESSAGES = {
     "preparing": "동영상 준비 중…",
     "making": "동영상 만드는 중 {0}%. 화면을 열어 두세요.",
     "complete": "소리가 있는 동영상이 완성됐어요.",
-    "silent": "동영상이 완성됐지만 소리를 넣을 수 없었어요.",
     "unavailable": "만들 수 없어요. 다른 브라우저를 사용하세요.",
     "saveError": "저장 실패. 다시 시도하세요.",
     "browser": "저장이 안 되면 외부 브라우저로 여세요.",
-    "connection": "이미지를 불러올 수 없어요."
+    "connection": "이미지를 불러올 수 없어요.",
+    "shareVideo": "동영상 공유",
+    "chooseX": "공유 대상에서 X를 선택하고 게시 전에 동영상과 글을 확인하세요.",
+    "attachX": "동영상을 저장한 다음 X 게시 화면을 열어 파일을 첨부하세요.",
+    "postX": "X 게시 화면 열기"
   },
   "pt-BR": {
     "title": "Korenanda",
@@ -767,11 +791,14 @@ const MESSAGES = {
     "preparing": "Preparando vídeo…",
     "making": "Criando vídeo · {0}%. Mantenha a página aberta.",
     "complete": "Vídeo com som pronto.",
-    "silent": "Vídeo pronto. Não foi possível incluir som.",
     "unavailable": "Falha ao criar vídeo. Tente em outro navegador.",
     "saveError": "Não foi possível salvar. Tente de novo.",
     "browser": "Se não conseguir salvar, abra em um navegador externo.",
-    "connection": "Falha ao carregar as imagens."
+    "connection": "Falha ao carregar as imagens.",
+    "shareVideo": "Compartilhar vídeo",
+    "chooseX": "Escolha X e confira o vídeo e o texto antes de postar.",
+    "attachX": "Salve o vídeo, abra o editor do X e anexe o arquivo.",
+    "postX": "Abrir o editor do X"
   },
   "ru": {
     "title": "Коренанда",
@@ -853,11 +880,14 @@ const MESSAGES = {
     "preparing": "Подготовка видео…",
     "making": "Создание видео · {0}%. Не закрывайте страницу.",
     "complete": "Видео со звуком готово.",
-    "silent": "Видео готово. Не удалось добавить звук.",
     "unavailable": "Не удалось создать видео. Попробуйте другой браузер.",
     "saveError": "Не удалось сохранить. Попробуйте снова.",
     "browser": "Если не удаётся сохранить, откройте во внешнем браузере.",
-    "connection": "Не удалось загрузить картинки."
+    "connection": "Не удалось загрузить картинки.",
+    "shareVideo": "Поделиться видео",
+    "chooseX": "Выберите X. Перед публикацией проверьте видео и текст.",
+    "attachX": "Сохраните видео, откройте редактор X и прикрепите файл.",
+    "postX": "Открыть редактор X"
   },
   "th": {
     "title": "นี่คืออะไร",
@@ -939,11 +969,14 @@ const MESSAGES = {
     "preparing": "กำลังเตรียมวิดีโอ…",
     "making": "กำลังสร้างวิดีโอ {0}% อย่าปิดหน้านี้",
     "complete": "วิดีโอพร้อมเสียงเสร็จแล้ว",
-    "silent": "วิดีโอเสร็จแล้ว แต่เพิ่มเสียงไม่ได้",
     "unavailable": "สร้างวิดีโอไม่ได้ ลองใช้เบราว์เซอร์อื่น",
     "saveError": "บันทึกไม่ได้ ลองอีกครั้ง",
     "browser": "หากบันทึกไม่ได้ ให้เปิดในเบราว์เซอร์ภายนอก",
-    "connection": "โหลดภาพไม่ได้"
+    "connection": "โหลดภาพไม่ได้",
+    "shareVideo": "แชร์วิดีโอ",
+    "chooseX": "เลือก X แล้วตรวจสอบวิดีโอและข้อความก่อนโพสต์",
+    "attachX": "บันทึกวิดีโอ เปิดหน้าโพสต์ X แล้วแนบไฟล์ที่บันทึกไว้",
+    "postX": "เปิดหน้าโพสต์ X"
   },
   "tr": {
     "title": "Korenanda",
@@ -1025,11 +1058,14 @@ const MESSAGES = {
     "preparing": "Video hazırlanıyor…",
     "making": "Video oluşturuluyor · %{0}. Sayfayı açık tut.",
     "complete": "Sesli video hazır.",
-    "silent": "Video hazır. Ses eklenemedi.",
     "unavailable": "Video oluşturulamadı. Başka tarayıcı dene.",
     "saveError": "Kaydedilemedi. Tekrar dene.",
     "browser": "Kaydedemiyorsan harici tarayıcıda aç.",
-    "connection": "Resimler yüklenemedi."
+    "connection": "Resimler yüklenemedi.",
+    "shareVideo": "Videoyu paylaş",
+    "chooseX": "X’i seç ve göndermeden önce videoyu ve metni kontrol et.",
+    "attachX": "Videoyu kaydet, X gönderi ekranını aç ve dosyayı ekle.",
+    "postX": "X gönderi ekranını aç"
   },
   "vi": {
     "title": "Đây là gì?",
@@ -1111,11 +1147,14 @@ const MESSAGES = {
     "preparing": "Đang chuẩn bị video…",
     "making": "Đang tạo video · {0}%. Đừng đóng trang.",
     "complete": "Video có âm thanh đã sẵn sàng.",
-    "silent": "Video đã tạo nhưng không thêm được âm thanh.",
     "unavailable": "Không tạo được video. Hãy thử trình duyệt khác.",
     "saveError": "Không lưu được. Hãy thử lại.",
     "browser": "Nếu không lưu được, hãy mở bằng trình duyệt ngoài.",
-    "connection": "Không tải được ảnh."
+    "connection": "Không tải được ảnh.",
+    "shareVideo": "Chia sẻ video",
+    "chooseX": "Chọn X và kiểm tra video cùng nội dung trước khi đăng.",
+    "attachX": "Lưu video, mở trình soạn bài trên X và đính kèm video đã lưu.",
+    "postX": "Mở trình soạn bài trên X"
   },
   "zh-Hans": {
     "title": "看图猜猜看",
@@ -1197,11 +1236,14 @@ const MESSAGES = {
     "preparing": "正在准备视频…",
     "making": "制作视频中 {0}%，请保持页面打开。",
     "complete": "带声音的视频已完成。",
-    "silent": "视频已完成，设备无法添加声音。",
     "unavailable": "无法制作视频，请用其他浏览器打开。",
     "saveError": "保存失败，请重试。",
     "browser": "如果无法保存，请在外部浏览器中打开。",
-    "connection": "无法加载图片。"
+    "connection": "无法加载图片。",
+    "shareVideo": "分享视频",
+    "chooseX": "选择分享到 X，发布前请检查视频和文字。",
+    "attachX": "保存视频，打开 X 发帖页面并附上已保存的视频。",
+    "postX": "打开 X 发帖页面"
   },
   "zh-Hant": {
     "title": "看圖猜猜看",
@@ -1283,10 +1325,13 @@ const MESSAGES = {
     "preparing": "正在準備影片…",
     "making": "製作影片中 {0}%，請保持頁面打開。",
     "complete": "帶聲音的影片已完成。",
-    "silent": "影片已完成，裝置無法新增聲音。",
     "unavailable": "無法製作影片，請用其他瀏覽器打開。",
     "saveError": "儲存失敗，請重試。",
     "browser": "如果無法儲存，請在外部瀏覽器中打開。",
-    "connection": "無法載入圖片。"
+    "connection": "無法載入圖片。",
+    "shareVideo": "分享影片",
+    "chooseX": "選擇分享到 X，發佈前請確認影片和文字。",
+    "attachX": "儲存影片後開啟 X 發文頁面，附上已儲存的影片。",
+    "postX": "開啟 X 發文頁面"
   }
 };
